@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ChatWidget } from "@/components/chat/chat-widget";
 import { BoutonPastilleAxi } from "@/components/chat/bouton-pastille";
 import { SiteHeader } from "@/components/site/header";
+import { BandeauAxiSolver } from "./_components/bandeau-axisolver";
 
 type IconProps = { className?: string };
 
@@ -235,28 +236,43 @@ export default function Page() {
   return (
     <main className="min-h-screen bg-zinc-950 text-zinc-100">
       <SiteHeader />
-      {/* ─────────── HERO épuré ─────────── */}
-      <section
-        className="relative overflow-hidden bg-cover bg-center bg-no-repeat"
-        style={{ backgroundImage: "url(/hero-mascotte-demo.png)" }}
-      >
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-gradient-to-b from-zinc-950/50 via-zinc-950/15 to-zinc-950"
-        />
+      {/* ─────────── HERO — encapsulé dans le module de communication
+           standard Ataraxis. Doctrine 30 nov 2026, François : même
+           format que DeepFounding / QDD / Coryphea / Ataraxis Group.
+           Wrapper max-w-[1600px] + px-3 md:px-6 + pt-5 md:pt-7 +
+           ombre `module-hero-ombre`, bulle intérieure
+           `overflow-clip rounded-3xl ring-1 ring-black/5`. Hero
+           hauteur fixe h-[560px] md:h-[640px]. Barre AXI
+           (BandeauAxiSolver) dans la bulle sous le hero. ─────────── */}
+      <div className="mx-auto max-w-[1600px] px-3 pt-5 module-hero-ombre md:px-6 md:pt-7">
+        <div className="overflow-clip rounded-3xl ring-1 ring-black/5">
+          <section
+            className="relative h-[560px] overflow-hidden bg-cover bg-center bg-no-repeat md:h-[640px]"
+            style={{ backgroundImage: "url(/hero-mascotte-demo.png)" }}
+          >
+            <div
+              aria-hidden
+              className="absolute inset-0 bg-gradient-to-b from-zinc-950/50 via-zinc-950/15 to-zinc-950/70"
+            />
 
-        <div className="relative z-10 flex min-h-[640px] flex-col justify-between py-10 md:min-h-[820px] md:py-16">
-          {/* Accroche collée à gauche, pas de centrage, pas de max-w serré */}
-          <div className="max-w-3xl pl-4 pt-2 pr-6 md:pl-10 md:pt-6">
-            <h1 className="text-left text-3xl font-semibold leading-[1.1] tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)] md:text-5xl lg:text-6xl">
-              Votre site va prendre{" "}
-              <span className="text-amber-400">un sacré coup de jeune</span>…
-            </h1>
-          </div>
+            <div className="relative z-10 flex h-full flex-col justify-between py-10 md:py-16">
+              {/* Accroche collée à gauche, pas de centrage */}
+              <div className="max-w-3xl pl-4 pt-2 pr-6 md:pl-10 md:pt-6">
+                <h1 className="text-left text-3xl font-semibold leading-[1.1] tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)] md:text-5xl lg:text-6xl">
+                  Votre site va prendre{" "}
+                  <span className="text-amber-400">
+                    un sacré coup de jeune
+                  </span>
+                  …
+                </h1>
+              </div>
 
-          <div aria-hidden />
+              <div aria-hidden />
+            </div>
+          </section>
+          <BandeauAxiSolver />
         </div>
-      </section>
+      </div>
 
       {/* ─────────── MUR DES SIX CAPACITÉS ─────────── */}
       <section className="relative bg-zinc-950 px-6 py-20 md:px-10 md:py-32">

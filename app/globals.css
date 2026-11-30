@@ -306,3 +306,36 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────
+   Module hero en suspension — même ombre portée que DeepFounding,
+   QDD, Coryphea et Ataraxis Group. Doctrine 28 nov 2026, François :
+   homogénéisation visuelle cross-écosystème. Hauteur 720px = hero
+   640px + bandeau 80px environ.
+   ───────────────────────────────────────────────────────────── */
+.module-hero-ombre {
+  position: relative;
+  isolation: isolate;
+}
+.module-hero-ombre::before {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  height: 720px;
+  border-radius: 1.5rem;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.14),
+    0 8px 16px rgba(0, 0, 0, 0.22),
+    0 -4px 10px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  z-index: -1;
+}
+@media (min-width: 768px) {
+  .module-hero-ombre::before {
+    top: 1.75rem;
+    left: 1.5rem;
+    right: 1.5rem;
+  }
+}
