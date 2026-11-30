@@ -32,10 +32,10 @@ export function NavLinks() {
           <Link
             key={item.href}
             href={item.href}
-            className={`hidden rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-zinc-900 hover:text-amber-300 md:inline-block md:text-base ${
+            className={`hidden rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-slate-200 hover:text-amber-700 md:inline-block md:text-base ${
               estActif
-                ? "border border-white text-white"
-                : "text-zinc-300"
+                ? "border border-slate-900 text-slate-900"
+                : "text-slate-700"
             }`}
             aria-current={estActif ? "page" : undefined}
           >

@@ -23,47 +23,53 @@ export async function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-900 bg-zinc-950">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 md:px-10">
-        <Link
-          href="/"
-          className="flex items-center gap-3 transition-opacity hover:opacity-80"
-          aria-label="AxiSolver — accueil"
-        >
-          <Image
-            src="/logo-axisolver-signature.png"
-            alt="AxiSolver"
-            width={2172}
-            height={724}
-            priority
-            className="h-10 w-auto md:h-12"
-          />
-        </Link>
-
-        <nav className="flex items-center gap-1 md:gap-2">
-          <NavLinks />
-          {utilisateurConnecte ? (
-            <Link
-              href="/dashboard"
-              className="rounded-full px-4 py-2 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-amber-300 md:text-base"
-            >
-              Mon compte
-            </Link>
-          ) : (
-            <Link
-              href="/connexion"
-              className="rounded-full px-4 py-2 text-sm font-medium text-zinc-300 transition-colors hover:bg-zinc-900 hover:text-amber-300 md:text-base"
-            >
-              Connexion
-            </Link>
-          )}
+    <header className="sticky top-0 z-40 bg-slate-50">
+      <div className="px-3 md:px-6">
+        {/* Padding interne horizontal px-4 md:px-7 pour que logo et
+            boutons se calent visuellement sur les coins arrondis du
+            module de communication (rounded-3xl = 24 px). Doctrine
+            30 nov 2026, François. */}
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-4 py-4 md:px-7">
           <Link
-            href="/parametrage-et-tarifs"
-            className="ml-2 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-zinc-950 shadow-sm shadow-amber-400/20 transition-colors hover:bg-amber-300 md:ml-3 md:px-5"
+            href="/"
+            className="flex items-center gap-3 transition-opacity hover:opacity-80"
+            aria-label="AxiSolver — accueil"
           >
-            Paramétrer
+            <Image
+              src="/logo-axisolver-signature.png"
+              alt="AxiSolver"
+              width={2172}
+              height={724}
+              priority
+              className="h-10 w-auto md:h-12"
+            />
           </Link>
-        </nav>
+
+          <nav className="flex items-center gap-1 md:gap-2">
+            <NavLinks />
+            {utilisateurConnecte ? (
+              <Link
+                href="/dashboard"
+                className="rounded-full px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200 hover:text-amber-700 md:text-base"
+              >
+                Mon compte
+              </Link>
+            ) : (
+              <Link
+                href="/connexion"
+                className="rounded-full px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200 hover:text-amber-700 md:text-base"
+              >
+                Connexion
+              </Link>
+            )}
+            <Link
+              href="/parametrage-et-tarifs"
+              className="ml-2 rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold uppercase tracking-wider text-zinc-950 shadow-sm shadow-amber-400/30 transition-colors hover:bg-amber-300 md:ml-3 md:px-5"
+            >
+              Paramétrer
+            </Link>
+          </nav>
+        </div>
       </div>
     </header>
   );

@@ -10,7 +10,7 @@ type IconProps = { className?: string };
  *  pointant vers la droite (vers le bouton). */
 function FlecheClicGauche({ className = "" }: { className?: string }) {
   return (
-    <div className={`items-center gap-2 text-2xl text-amber-300 ${className}`}>
+    <div className={`items-center gap-2 text-2xl text-amber-700 ${className}`}>
       <span className="[font-family:var(--font-manuscrit),cursive] md:text-4xl">
         cliquez ici
       </span>
@@ -37,7 +37,7 @@ function FlecheClicGauche({ className = "" }: { className?: string }) {
  *  pointant vers la gauche (vers le bouton). */
 function FlecheClicDroite({ className = "" }: { className?: string }) {
   return (
-    <div className={`items-center gap-2 text-2xl text-amber-300 ${className}`}>
+    <div className={`items-center gap-2 text-2xl text-amber-700 ${className}`}>
       <svg
         viewBox="0 0 110 60"
         fill="none"
@@ -234,7 +234,7 @@ const FEATURES_SIGNATURE: Array<{
 
 export default function Page() {
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100">
+    <main className="min-h-screen bg-slate-50 text-slate-900">
       <SiteHeader />
       {/* ─────────── HERO — encapsulé dans le module de communication
            standard Ataraxis. Doctrine 30 nov 2026, François : même
@@ -275,24 +275,24 @@ export default function Page() {
       </div>
 
       {/* ─────────── MUR DES SIX CAPACITÉS ─────────── */}
-      <section className="relative bg-zinc-950 px-6 py-20 md:px-10 md:py-32">
+      <section className="relative bg-slate-50 px-6 py-20 md:px-10 md:py-32">
         <div className="mx-auto max-w-6xl">
           <div className="mb-14 max-w-3xl md:mb-20">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-700">
               Les six capacités
             </p>
             <h2
-              className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-white md:text-6xl lg:text-7xl"
+              className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl lg:text-7xl"
             >
               Un seul AxiSolver.{" "}
               <span className="text-amber-400">
                 Six territoires simultanés.
               </span>
             </h2>
-            <p className="mt-6 text-2xl font-semibold tracking-tight text-white md:text-3xl">
+            <p className="mt-6 text-2xl font-semibold tracking-tight text-slate-900 md:text-3xl">
               Aucun équivalent sur le marché.
             </p>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-zinc-400 md:text-lg">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
               La métamorphose de votre présence en ligne, dans un seul
               produit indivisible. Pas de version Lite. Pas de pack à
               composer. Juste AxiSolver, qui fait tout.
@@ -306,19 +306,19 @@ export default function Page() {
                   <c.Icon className="h-10 w-10 flex-shrink-0 text-amber-400 transition-transform group-hover:scale-110" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-3">
-                      <span className="font-mono text-[11px] font-medium tracking-widest text-zinc-500">
+                      <span className="font-mono text-[11px] font-medium tracking-widest text-slate-500">
                         {c.numero}
                       </span>
-                      <h3 className="text-xl font-semibold tracking-tight text-white">
+                      <h3 className="text-xl font-semibold tracking-tight text-slate-900">
                         {c.titre}
                       </h3>
                       {c.avenir && (
-                        <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-300">
+                        <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-amber-700">
                           À venir
                         </span>
                       )}
                     </div>
-                    <p className="mt-3 text-sm leading-relaxed text-zinc-400">
+                    <p className="mt-3 text-sm leading-relaxed text-slate-600">
                       {c.resume}
                     </p>
                   </div>
@@ -330,7 +330,7 @@ export default function Page() {
       </section>
 
       {/* ─────────── AXI VOUS INVITE — moment éditorial avec grosse pastille ─────────── */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-zinc-900 via-zinc-900 to-zinc-950 px-6 py-24 md:px-10 md:py-40">
+      <section className="relative overflow-hidden bg-gradient-to-b from-slate-100 via-slate-50 to-slate-100 px-6 py-24 md:px-10 md:py-40">
         {/* Halo doré subtil derrière la pastille */}
         <div
           aria-hidden
@@ -338,7 +338,7 @@ export default function Page() {
         />
 
         <div className="relative mx-auto max-w-4xl">
-          <p className="text-center text-xs font-semibold uppercase tracking-[0.28em] text-amber-300">
+          <p className="text-center text-xs font-semibold uppercase tracking-[0.28em] text-amber-700">
             La voix d&apos;AXI
           </p>
 
@@ -358,18 +358,18 @@ export default function Page() {
           </div>
 
           {/* Variante mobile : une seule flèche sous la pastille */}
-          <p className="mt-4 flex items-center justify-center gap-2 text-xl text-amber-300 [font-family:var(--font-manuscrit),cursive] md:hidden">
+          <p className="mt-4 flex items-center justify-center gap-2 text-xl text-amber-700 [font-family:var(--font-manuscrit),cursive] md:hidden">
             <span aria-hidden>↑</span> cliquez ici{" "}
             <span aria-hidden>↑</span>
           </p>
 
           {/* Pivot émotionnel : question d'invite sous la pastille */}
           <div className="mt-16 flex flex-col items-center gap-6 text-center md:mt-24">
-            <p className="max-w-2xl text-balance text-2xl font-medium leading-snug text-amber-300 md:text-3xl lg:text-4xl">
+            <p className="max-w-2xl text-balance text-2xl font-medium leading-snug text-amber-700 md:text-3xl lg:text-4xl">
               Et si vous me laissiez vous expliquer tout ça
               moi-même&nbsp;?
             </p>
-            <p className="text-xs uppercase tracking-widest text-zinc-500">
+            <p className="text-xs uppercase tracking-widest text-slate-500">
               Vocal ou écrit · Toutes langues · Zéro engagement
             </p>
           </div>
@@ -377,14 +377,14 @@ export default function Page() {
       </section>
 
       {/* ─────────── FEATURES SIGNATURE ─────────── */}
-      <section className="bg-zinc-950 px-6 py-20 md:px-10 md:py-32">
+      <section className="bg-slate-50 px-6 py-20 md:px-10 md:py-32">
         <div className="mx-auto max-w-6xl">
           <div className="mb-14 max-w-3xl md:mb-20">
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-300">
+            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-700">
               Signatures
             </p>
             <h2
-              className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-white md:text-6xl"
+              className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl"
             >
               Ce qui n&apos;existe{" "}
               <span className="text-amber-400">
@@ -397,13 +397,13 @@ export default function Page() {
             {FEATURES_SIGNATURE.map((f) => (
               <article
                 key={f.titre}
-                className="group border-t border-zinc-800 pt-8"
+                className="group border-t border-slate-200 pt-8"
               >
                 <f.Icon className="h-9 w-9 text-amber-400 transition-transform group-hover:scale-110" />
-                <h3 className="mt-5 text-2xl font-semibold tracking-tight text-white">
+                <h3 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">
                   {f.titre}
                 </h3>
-                <p className="mt-3 text-base leading-relaxed text-zinc-400">
+                <p className="mt-3 text-base leading-relaxed text-slate-600">
                   {f.description}
                 </p>
               </article>
@@ -413,17 +413,17 @@ export default function Page() {
       </section>
 
       {/* ─────────── CTA FINAL ─────────── */}
-      <section className="bg-zinc-950 px-6 py-24 md:px-10 md:py-40">
+      <section className="bg-slate-50 px-6 py-24 md:px-10 md:py-40">
         <div className="mx-auto max-w-3xl text-center">
           <h2
-            className="text-4xl font-semibold leading-[1.05] tracking-tight text-white md:text-6xl"
+            className="text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 md:text-6xl"
           >
             Prêt à transformer{" "}
             <span className="text-amber-400">
               votre présence en ligne&nbsp;?
             </span>
           </h2>
-          <p className="mx-auto mt-8 max-w-xl text-base leading-relaxed text-zinc-300 md:text-lg">
+          <p className="mx-auto mt-8 max-w-xl text-base leading-relaxed text-slate-700 md:text-lg">
             Choisissez votre formule, ajustez le volume de visiteurs
             de votre site et obtenez votre tarif en direct.
           </p>
@@ -440,13 +440,13 @@ export default function Page() {
       </section>
 
       {/* ─────────── FOOTER ─────────── */}
-      <footer className="border-t border-zinc-800 bg-zinc-950 px-6 py-10">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 text-sm text-zinc-400 md:flex-row">
+      <footer className="border-t border-slate-200 bg-slate-50 px-6 py-10">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 text-sm text-slate-600 md:flex-row">
           <div>
             Édité par{" "}
             <a
               href="https://ataraxis.group"
-              className="font-medium text-amber-300 hover:text-amber-200"
+              className="font-medium text-amber-700 hover:text-amber-200"
             >
               Ataraxis Studio
             </a>
@@ -455,13 +455,13 @@ export default function Page() {
           <div className="flex gap-6">
             <a
               href="https://axihub.live"
-              className="hover:text-amber-300"
+              className="hover:text-amber-700"
             >
               AxiHub
             </a>
             <a
               href="https://ataraxis.group/mentions-legales"
-              className="hover:text-amber-300"
+              className="hover:text-amber-700"
             >
               Mentions légales
             </a>
