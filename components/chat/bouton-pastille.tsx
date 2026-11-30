@@ -28,19 +28,22 @@ export function BoutonPastilleAxi({
   const style = { width: `${tailleRem}rem`, height: `${tailleRem}rem` };
 
   return (
-    <div className={`relative inline-block ${className}`}>
-      {/* Pastille — l'animation pulseAxiLarge est posée DIRECTEMENT
-          sur le bouton (pas sur un span derrière) pour que le
-          box-shadow pulsé parte du contour visible de la pastille
-          et déborde vers l'extérieur. Sur une grosse pastille
-          (224px), un halo en z-index négatif derrière resterait
-          masqué par le bouton opaque. */}
+    <div className={`relative inline-block ${className}`} style={style}>
+      {/* Halo pulsé — span séparé derrière le bouton, animé par
+          transform/opacity (compositor-only, GPU-cheap). Fix perf
+          30 nov 2026, François : l'ancienne version animait
+          box-shadow directement sur le button → repaint GPU
+          permanent, MacBook Pro en surchauffe. */}
+      <span
+        aria-hidden
+        className="animate-pulseAxiLarge pointer-events-none absolute inset-0 -z-10 rounded-full bg-amber-400/35"
+      />
       <button
         type="button"
         onClick={onClique}
         aria-label="Parler à AxiSolver"
         style={style}
-        className="animate-pulseAxiLarge relative flex items-center justify-center overflow-hidden rounded-full bg-zinc-950 ring-2 ring-amber-400/60 transition-all hover:scale-105 hover:ring-amber-400"
+        className="relative flex items-center justify-center overflow-hidden rounded-full bg-zinc-950 ring-2 ring-amber-400/60 transition-all hover:scale-105 hover:ring-amber-400"
       >
         <Image
           src="/axi-mascotte-bouton.png"
