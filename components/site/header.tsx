@@ -36,7 +36,7 @@ export async function SiteHeader() {
             aria-label="AxiSolver — accueil"
           >
             <Image
-              src="/logo-axisolver-signature.png"
+              src="/logo-axisolver-3d.png"
               alt="AxiSolver"
               width={2172}
               height={724}

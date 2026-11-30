@@ -1195,7 +1195,7 @@ export function ChatWidget({
             adapté au fond sombre aurore boréale de l'ailette. */}
         <div className="pointer-events-none flex justify-center px-5 pb-5 pt-3">
           <Image
-            src="/logo-axisolver-signature.png"
+            src="/logo-axisolver-3d.png"
             alt="AxiSolver"
             width={2172}
             height={724}
