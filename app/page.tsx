@@ -246,10 +246,22 @@ export default function Page() {
            (BandeauAxiSolver) dans la bulle sous le hero. ─────────── */}
       <div className="mx-auto max-w-[1600px] px-3 pt-5 module-hero-ombre md:px-6 md:pt-7">
         <div className="overflow-clip rounded-3xl ring-1 ring-black/5">
-          <section
-            className="relative h-[560px] overflow-hidden bg-cover bg-center bg-no-repeat md:h-[640px]"
-            style={{ backgroundImage: "url(/hero-mascotte-demo.png)" }}
-          >
+          <section className="relative h-[560px] overflow-hidden md:h-[640px]">
+            {/* Image hero en Next.js Image — optimisée en WebP/AVIF
+                (taille servie ~500 Ko au lieu des 1,7 Mo du PNG
+                brut). Fix perf 30 nov 2026, François : l'ancienne
+                version utilisait `background-image: url(...)` qui
+                force le browser à décoder 1,7 Mo synchrone à
+                chaque repaint → affichage pouvant prendre 30-60 s
+                sur MacBook Pro. */}
+            <Image
+              src="/hero-mascotte-demo.png"
+              alt=""
+              fill
+              priority
+              sizes="(max-width: 1600px) 100vw, 1600px"
+              className="object-cover object-center"
+            />
             <div
               aria-hidden
               className="absolute inset-0 bg-gradient-to-b from-zinc-950/50 via-zinc-950/15 to-zinc-950/70"
