@@ -1,9 +1,16 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
-import { sites, siteConfigs, siteOptionsAccueil } from "@/lib/db/schema";
+import {
+  sites,
+  siteConfigs,
+  siteOptionsAccueil,
+  workspaces,
+  workspaceMembers,
+} from "@/lib/db/schema";
 import { getSecteur } from "@/lib/axi-solver/catalogue-secteurs";
 import { archetypeParDefautPourSecteur } from "@/lib/axi-solver/archetypes-layout";
 
@@ -87,11 +94,23 @@ export async function creerSiteAction(
   // Création en séquence (Drizzle ne wrap pas naturellement en transaction
   // avec le pool postgres-js, mais chaque insert est idempotent via ON CONFLICT)
   try {
+    /* Récupère (ou crée) le workspace personnel du user — requis
+       depuis la migration 0016 qui a introduit la colonne
+       `sites.workspace_id` NOT NULL (via RLS). Un user =
+       1 workspace personnel par défaut, créé à la volée s'il
+       n'existe pas encore. Doctrine 5 déc 2026, François : premier
+       vrai client Ataraxis = premier à rencontrer ce manque. */
+    const workspaceId = await obtenirOuCreerWorkspacePersonnel({
+      userId: user.id,
+      emailUser: user.email ?? null,
+    });
+
     const [siteCree] = await db
       .insert(sites)
       .values({
         slug,
         ownerUserId: user.id,
+        workspaceId,
         // nom_entreprise reste pour compat historique : on y copie le
         // nom du site tant qu'on ne branche pas la raison sociale
         // depuis Votre compte > Entreprise & facturation.
@@ -136,16 +155,92 @@ export async function creerSiteAction(
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    /* Extraction des détails Postgres pour log/diagnostic — le driver
+       `postgres-js` expose code, constraint, detail, column, table
+       sur l'erreur. On ne les renvoie pas bruts à l'utilisateur
+       (sécurité) mais on les log pour que le prochain bug soit
+       résolu en 10 min, pas en 1 h. */
+    const pgError = e as {
+      code?: string;
+      constraint?: string;
+      detail?: string;
+      column?: string;
+      table?: string;
+    };
+    console.error("[creer-site] SQL error", {
+      message: msg,
+      code: pgError.code,
+      constraint: pgError.constraint,
+      column: pgError.column,
+      table: pgError.table,
+      detail: pgError.detail,
+    });
+
     if (msg.includes("sites_slug_unique")) {
       return {
         erreur: `Le slug "${slug}" est déjà utilisé. Choisissez-en un autre.`,
       };
     }
-    console.error("[creer-site]", msg);
+    if (msg.includes("sites_domaine_principal")) {
+      return {
+        erreur: `Le domaine "${domainePrincipal}" est déjà inscrit sur AxiSolver.`,
+      };
+    }
+    if (pgError.code === "23502") {
+      return {
+        erreur: `Colonne obligatoire manquante : ${pgError.column ?? "(inconnue)"}. Signalez ce message au support.`,
+      };
+    }
     return {
-      erreur: `Erreur à la création du site : ${msg}`,
+      erreur: `Erreur à la création du site. Référence technique : ${pgError.code ?? "inconnue"}. Réessayez dans un instant ou contactez le support.`,
     };
   }
 
   redirect(`/dashboard/sites/${slug}`);
+}
+
+/**
+ * Retourne l'ID du workspace personnel du user. Le crée si inexistant.
+ *
+ * Doctrine « workspace personnel par défaut » (5 déc 2026) : chaque
+ * user a 1 workspace créé automatiquement à sa première action qui
+ * en nécessite un (création d'un site). Pas d'écran d'onboarding
+ * dédié tant qu'on n'a pas de besoin multi-admin par user.
+ */
+async function obtenirOuCreerWorkspacePersonnel({
+  userId,
+  emailUser,
+}: {
+  userId: string;
+  emailUser: string | null;
+}): Promise<string> {
+  // 1. Priorité : workspace déjà créé par ce user
+  const existants = await db
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(eq(workspaces.creeParUserId, userId))
+    .limit(1);
+  if (existants.length > 0) return existants[0].id;
+
+  // 2. Fallback : workspace où le user est membre (invité par un autre)
+  const commeMembr = await db
+    .select({ workspaceId: workspaceMembers.workspaceId })
+    .from(workspaceMembers)
+    .where(eq(workspaceMembers.userId, userId))
+    .limit(1);
+  if (commeMembr.length > 0) return commeMembr[0].workspaceId;
+
+  // 3. Rien trouvé : création d'un workspace personnel + membership
+  const nomWorkspace = emailUser
+    ? `${emailUser.split("@")[0]} — compte personnel`
+    : "Compte personnel";
+  const [nouveau] = await db
+    .insert(workspaces)
+    .values({ nom: nomWorkspace, creeParUserId: userId })
+    .returning({ id: workspaces.id });
+  await db
+    .insert(workspaceMembers)
+    .values({ workspaceId: nouveau.id, userId, role: "admin" })
+    .onConflictDoNothing();
+  return nouveau.id;
 }
