@@ -155,27 +155,28 @@ export async function creerSiteAction(
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    const pgError = e as {
-      code?: string;
-      constraint?: string;
-      detail?: string;
-      column?: string;
-      table?: string;
-      severity?: string;
-      hint?: string;
-    };
-    /* Log serveur structuré pour diagnostic. */
-    console.error("[creer-site] Erreur SQL", {
-      message: msg,
-      code: pgError.code,
-      constraint: pgError.constraint,
-      column: pgError.column,
-      table: pgError.table,
-      detail: pgError.detail,
-      severity: pgError.severity,
-      hint: pgError.hint,
-      stack: e instanceof Error ? e.stack : undefined,
-    });
+
+    /* Drizzle-postgres-js enveloppe l'erreur Postgres : les détails
+       peuvent être sur `e` directement OU sur `e.cause` OU `e.query`
+       comme propriétés non-enumerable. On sérialise toutes les
+       propriétés propres (y compris non-enumerable) pour que RIEN
+       ne soit perdu — diagnostic 5 déc 2026, François bloqué sur
+       création 1er site. */
+    function serialiseErreur(x: unknown): Record<string, unknown> {
+      if (!x || typeof x !== "object") return { value: String(x) };
+      const out: Record<string, unknown> = {};
+      for (const key of Object.getOwnPropertyNames(x)) {
+        try {
+          const v = (x as Record<string, unknown>)[key];
+          out[key] = typeof v === "object" && v !== null ? serialiseErreur(v) : v;
+        } catch {
+          out[key] = "(illisible)";
+        }
+      }
+      return out;
+    }
+    const detailsBruts = serialiseErreur(e);
+    console.error("[creer-site] Erreur SQL — détails complets", detailsBruts);
 
     if (msg.includes("sites_slug_unique")) {
       return {
@@ -187,20 +188,17 @@ export async function creerSiteAction(
         erreur: `Le domaine "${domainePrincipal}" est déjà inscrit sur AxiSolver.`,
       };
     }
-    /* En attendant qu'on stabilise la création (5 déc 2026, premier
-       vrai client), on fait remonter le message brut à l'UI pour que
-       François puisse me copier l'erreur sans aller lire les logs
-       Vercel. À retirer après stabilisation. */
-    const partsDiag = [
-      pgError.code && `code=${pgError.code}`,
-      pgError.constraint && `constraint=${pgError.constraint}`,
-      pgError.column && `column=${pgError.column}`,
-      pgError.table && `table=${pgError.table}`,
-      pgError.detail && `detail=${pgError.detail}`,
-    ].filter(Boolean);
-    const diag = partsDiag.length > 0 ? ` [${partsDiag.join(" · ")}]` : "";
+    /* En attendant stabilisation, on fait remonter la sérialisation
+       JSON complète à l'UI — toutes les propriétés, y compris celles
+       cachées sur `.cause`. À retirer après stabilisation. */
+    let dump: string;
+    try {
+      dump = JSON.stringify(detailsBruts, null, 2).slice(0, 2500);
+    } catch {
+      dump = msg;
+    }
     return {
-      erreur: `Création impossible — ${msg}${diag}`,
+      erreur: `Création impossible.\n\nDUMP ERREUR (temporaire) :\n${dump}`,
     };
   }
 
