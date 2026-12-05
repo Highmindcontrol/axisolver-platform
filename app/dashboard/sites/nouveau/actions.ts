@@ -155,25 +155,26 @@ export async function creerSiteAction(
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    /* Extraction des détails Postgres pour log/diagnostic — le driver
-       `postgres-js` expose code, constraint, detail, column, table
-       sur l'erreur. On ne les renvoie pas bruts à l'utilisateur
-       (sécurité) mais on les log pour que le prochain bug soit
-       résolu en 10 min, pas en 1 h. */
     const pgError = e as {
       code?: string;
       constraint?: string;
       detail?: string;
       column?: string;
       table?: string;
+      severity?: string;
+      hint?: string;
     };
-    console.error("[creer-site] SQL error", {
+    /* Log serveur structuré pour diagnostic. */
+    console.error("[creer-site] Erreur SQL", {
       message: msg,
       code: pgError.code,
       constraint: pgError.constraint,
       column: pgError.column,
       table: pgError.table,
       detail: pgError.detail,
+      severity: pgError.severity,
+      hint: pgError.hint,
+      stack: e instanceof Error ? e.stack : undefined,
     });
 
     if (msg.includes("sites_slug_unique")) {
@@ -186,13 +187,20 @@ export async function creerSiteAction(
         erreur: `Le domaine "${domainePrincipal}" est déjà inscrit sur AxiSolver.`,
       };
     }
-    if (pgError.code === "23502") {
-      return {
-        erreur: `Colonne obligatoire manquante : ${pgError.column ?? "(inconnue)"}. Signalez ce message au support.`,
-      };
-    }
+    /* En attendant qu'on stabilise la création (5 déc 2026, premier
+       vrai client), on fait remonter le message brut à l'UI pour que
+       François puisse me copier l'erreur sans aller lire les logs
+       Vercel. À retirer après stabilisation. */
+    const partsDiag = [
+      pgError.code && `code=${pgError.code}`,
+      pgError.constraint && `constraint=${pgError.constraint}`,
+      pgError.column && `column=${pgError.column}`,
+      pgError.table && `table=${pgError.table}`,
+      pgError.detail && `detail=${pgError.detail}`,
+    ].filter(Boolean);
+    const diag = partsDiag.length > 0 ? ` [${partsDiag.join(" · ")}]` : "";
     return {
-      erreur: `Erreur à la création du site. Référence technique : ${pgError.code ?? "inconnue"}. Réessayez dans un instant ou contactez le support.`,
+      erreur: `Création impossible — ${msg}${diag}`,
     };
   }
 
