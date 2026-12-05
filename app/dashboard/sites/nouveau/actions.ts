@@ -158,62 +158,60 @@ export async function creerSiteAction(
 
     /* Drizzle v0.45 enveloppe l'erreur Postgres dans un
        `DrizzleQueryError` qui expose `.cause` (= l'erreur originale
-       de postgres-js avec `.code`, `.constraint`, `.detail`,
-       `.column`, `.table`, etc.). On va directement piocher là. */
-    const cause =
+       de postgres-js avec `.code`, `.constraint_name`, `.detail`,
+       `.column_name`, `.table_name`, etc.). Le top-level message
+       n'inclut PAS le nom de la contrainte — il faut taper dans
+       `.cause` pour matcher proprement. */
+    const cause = (
       e && typeof e === "object" && "cause" in e
         ? (e as { cause: unknown }).cause
-        : undefined;
+        : null
+    ) as {
+      code?: string;
+      constraint_name?: string;
+      column_name?: string;
+      table_name?: string;
+      detail?: string;
+      hint?: string;
+      message?: string;
+    } | null;
 
-    function pluck(x: unknown, keys: readonly string[]): Record<string, unknown> {
-      if (!x || typeof x !== "object") return {};
-      const out: Record<string, unknown> = {};
-      for (const k of keys) {
-        if (k in (x as Record<string, unknown>)) {
-          const v = (x as Record<string, unknown>)[k];
-          if (v !== undefined && v !== null) out[k] = v;
-        }
-      }
-      return out;
-    }
+    console.error("[creer-site] Erreur SQL", {
+      message: msg,
+      code: cause?.code,
+      constraint: cause?.constraint_name,
+      column: cause?.column_name,
+      table: cause?.table_name,
+      detail: cause?.detail,
+      hint: cause?.hint,
+    });
 
-    const infosCause = pluck(cause, [
-      "code",
-      "severity",
-      "constraint_name",
-      "constraint",
-      "column_name",
-      "column",
-      "table_name",
-      "table",
-      "schema_name",
-      "schema",
-      "detail",
-      "hint",
-      "message",
-      "where",
-      "routine",
-    ]);
-
-    console.error("[creer-site] Erreur SQL — cause", infosCause);
-
-    if (msg.includes("sites_slug_unique")) {
+    /* Message user-friendly par type de contrainte violée. */
+    if (cause?.constraint_name === "sites_slug_unique") {
       return {
-        erreur: `Le slug "${slug}" est déjà utilisé. Choisissez-en un autre.`,
+        erreur: `Le slug « ${slug} » est déjà utilisé sur AxiSolver. Choisissez-en un autre (ex: « ${slug}-group » ou « ${slug}-vitrine »).`,
       };
     }
-    if (msg.includes("sites_domaine_principal")) {
+    if (cause?.constraint_name === "sites_domaine_principal_unique") {
       return {
-        erreur: `Le domaine "${domainePrincipal}" est déjà inscrit sur AxiSolver.`,
+        erreur: `Le domaine « ${domainePrincipal} » est déjà inscrit sur AxiSolver.`,
       };
     }
-
-    const dump =
-      Object.keys(infosCause).length > 0
-        ? JSON.stringify(infosCause, null, 2)
-        : `(cause non trouvée)\n\nMessage top-level :\n${msg.slice(0, 500)}`;
+    if (cause?.code === "23502") {
+      return {
+        erreur: `Colonne obligatoire manquante : ${cause.column_name ?? "(inconnue)"}. Signalez ce message au support.`,
+      };
+    }
+    if (cause?.code === "23503") {
+      return {
+        erreur: `Référence invalide (${cause.constraint_name ?? "FK"}). Votre compte n'est peut-être pas complètement initialisé — déconnectez-vous puis reconnectez-vous.`,
+      };
+    }
+    /* Fallback générique — plus de dump bruit à l'écran, le détail
+       est dans les logs serveur Vercel. */
+    const ref = cause?.code ?? "inconnue";
     return {
-      erreur: `Création impossible.\n\nDUMP CAUSE (temporaire) :\n${dump}`,
+      erreur: `Création impossible. Référence technique : ${ref}. Réessayez dans un instant ou contactez le support.`,
     };
   }
 
