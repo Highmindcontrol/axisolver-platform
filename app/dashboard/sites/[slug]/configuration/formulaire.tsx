@@ -56,6 +56,10 @@ export function FormulaireConfiguration({
   couleurPrincipale,
   couleurSecondaire,
   afficherPropulsePar,
+  position,
+  positionOffsetX,
+  positionOffsetY,
+  masquerDeclencheurDefaut,
   domainesAutorises,
 }: {
   slug: string;
@@ -68,6 +72,14 @@ export function FormulaireConfiguration({
   couleurPrincipale: string;
   couleurSecondaire: string;
   afficherPropulsePar: boolean;
+  position:
+    | "bas-droite"
+    | "bas-gauche"
+    | "haut-droite"
+    | "haut-gauche";
+  positionOffsetX: number;
+  positionOffsetY: number;
+  masquerDeclencheurDefaut: boolean;
   domainesAutorises: string[];
 }) {
   const [etat, action, pending] = useActionState(
@@ -265,6 +277,75 @@ export function FormulaireConfiguration({
             <p className="text-xs text-slate-600">
               Visible dans le pied du widget. Retirable sur plans payants
               (bientôt).
+            </p>
+          </div>
+        </label>
+
+        {/* ─── Position et comportement de la pastille ─────── */}
+        <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto_auto]">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-900">
+              Position de la pastille
+            </label>
+            <select
+              name="position"
+              defaultValue={position}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="bas-droite">Bas droite (défaut)</option>
+              <option value="bas-gauche">Bas gauche</option>
+              <option value="haut-droite">Haut droite</option>
+              <option value="haut-gauche">Haut gauche</option>
+            </select>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-900">
+              Décalage X (px)
+            </label>
+            <input
+              type="number"
+              name="positionOffsetX"
+              defaultValue={positionOffsetX}
+              min={0}
+              max={400}
+              className="w-24 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-900">
+              Décalage Y (px)
+            </label>
+            <input
+              type="number"
+              name="positionOffsetY"
+              defaultValue={positionOffsetY}
+              min={0}
+              max={400}
+              className="w-24 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            />
+          </div>
+        </div>
+
+        <label className="mt-4 flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+          <input
+            type="checkbox"
+            name="masquerDeclencheurDefaut"
+            defaultChecked={masquerDeclencheurDefaut}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <div>
+            <p className="font-medium text-slate-900">
+              Masquer le déclencheur par défaut (intégration avancée)
+            </p>
+            <p className="text-xs text-slate-600">
+              La pastille n&apos;est pas affichée. Vous déclenchez l&apos;ouverture
+              depuis votre propre bouton via{" "}
+              <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px]">
+                window.AxiSolver.open()
+              </code>
+              . Le widget reste chargé et prêt. Utile si vous avez déjà
+              une barre AXI, un bouton CTA sur mesure, un lien dans le
+              menu, etc.
             </p>
           </div>
         </label>

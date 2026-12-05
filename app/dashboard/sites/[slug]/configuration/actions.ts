@@ -70,6 +70,32 @@ export async function sauverConfigurationAction(
   const couleurPrincipale = String(formData.get("couleurPrincipale") ?? "").trim();
   const couleurSecondaire = String(formData.get("couleurSecondaire") ?? "").trim();
   const afficherPropulsePar = formData.get("afficherPropulsePar") === "on";
+  const positionBrute = String(formData.get("position") ?? "bas-droite").trim();
+  const POSITIONS_VALIDES = new Set([
+    "bas-droite",
+    "bas-gauche",
+    "haut-droite",
+    "haut-gauche",
+  ] as const);
+  const position = (POSITIONS_VALIDES.has(
+    positionBrute as "bas-droite" | "bas-gauche" | "haut-droite" | "haut-gauche",
+  )
+    ? positionBrute
+    : "bas-droite") as
+    | "bas-droite"
+    | "bas-gauche"
+    | "haut-droite"
+    | "haut-gauche";
+  const offsetX = Math.max(
+    0,
+    Math.min(400, Number(formData.get("positionOffsetX") ?? 24) || 24),
+  );
+  const offsetY = Math.max(
+    0,
+    Math.min(400, Number(formData.get("positionOffsetY") ?? 24) || 24),
+  );
+  const masquerDeclencheurDefaut =
+    formData.get("masquerDeclencheurDefaut") === "on";
   const domainesAutorisesBrut = String(
     formData.get("domainesAutorises") ?? "",
   );
@@ -112,12 +138,28 @@ export async function sauverConfigurationAction(
     };
   }
 
+  /* Lecture du branding actuel pour préserver les champs qui ne
+     passent pas par ce formulaire (logoUrl, picto, archetypeLayout,
+     modeOuverture) — sinon ils seraient écrasés à chaque save. */
+  const [configActuelle] = await db
+    .select({ branding: siteConfigs.branding })
+    .from(siteConfigs)
+    .where(eq(siteConfigs.siteId, site.id))
+    .limit(1);
+  const brandingActuel = configActuelle?.branding ?? null;
+
   const branding: BrandingConfig = {
     couleurPrincipale,
     couleurSecondaire,
-    logoUrl: null,
-    position: "bas-droite",
+    logoUrl: brandingActuel?.logoUrl ?? null,
+    position,
     afficherPropulsePar,
+    picto: brandingActuel?.picto,
+    archetypeLayout: brandingActuel?.archetypeLayout,
+    modeOuverture: brandingActuel?.modeOuverture ?? "pastille",
+    positionOffsetX: offsetX,
+    positionOffsetY: offsetY,
+    masquerDeclencheurDefaut,
   };
 
   const maintenant = new Date();

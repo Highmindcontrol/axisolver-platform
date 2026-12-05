@@ -72,6 +72,12 @@ export default async function PageConfigurationSite({
         couleurPrincipale={config.branding.couleurPrincipale}
         couleurSecondaire={config.branding.couleurSecondaire}
         afficherPropulsePar={config.branding.afficherPropulsePar}
+        position={config.branding.position}
+        positionOffsetX={config.branding.positionOffsetX ?? 24}
+        positionOffsetY={config.branding.positionOffsetY ?? 24}
+        masquerDeclencheurDefaut={
+          config.branding.masquerDeclencheurDefaut === true
+        }
         domainesAutorises={site.domainesAutorises}
       />
 
