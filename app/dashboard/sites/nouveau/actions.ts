@@ -156,27 +156,46 @@ export async function creerSiteAction(
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
 
-    /* Drizzle-postgres-js enveloppe l'erreur Postgres : les détails
-       peuvent être sur `e` directement OU sur `e.cause` OU `e.query`
-       comme propriétés non-enumerable. On sérialise toutes les
-       propriétés propres (y compris non-enumerable) pour que RIEN
-       ne soit perdu — diagnostic 5 déc 2026, François bloqué sur
-       création 1er site. */
-    function serialiseErreur(x: unknown): Record<string, unknown> {
-      if (!x || typeof x !== "object") return { value: String(x) };
+    /* Drizzle v0.45 enveloppe l'erreur Postgres dans un
+       `DrizzleQueryError` qui expose `.cause` (= l'erreur originale
+       de postgres-js avec `.code`, `.constraint`, `.detail`,
+       `.column`, `.table`, etc.). On va directement piocher là. */
+    const cause =
+      e && typeof e === "object" && "cause" in e
+        ? (e as { cause: unknown }).cause
+        : undefined;
+
+    function pluck(x: unknown, keys: readonly string[]): Record<string, unknown> {
+      if (!x || typeof x !== "object") return {};
       const out: Record<string, unknown> = {};
-      for (const key of Object.getOwnPropertyNames(x)) {
-        try {
-          const v = (x as Record<string, unknown>)[key];
-          out[key] = typeof v === "object" && v !== null ? serialiseErreur(v) : v;
-        } catch {
-          out[key] = "(illisible)";
+      for (const k of keys) {
+        if (k in (x as Record<string, unknown>)) {
+          const v = (x as Record<string, unknown>)[k];
+          if (v !== undefined && v !== null) out[k] = v;
         }
       }
       return out;
     }
-    const detailsBruts = serialiseErreur(e);
-    console.error("[creer-site] Erreur SQL — détails complets", detailsBruts);
+
+    const infosCause = pluck(cause, [
+      "code",
+      "severity",
+      "constraint_name",
+      "constraint",
+      "column_name",
+      "column",
+      "table_name",
+      "table",
+      "schema_name",
+      "schema",
+      "detail",
+      "hint",
+      "message",
+      "where",
+      "routine",
+    ]);
+
+    console.error("[creer-site] Erreur SQL — cause", infosCause);
 
     if (msg.includes("sites_slug_unique")) {
       return {
@@ -188,17 +207,13 @@ export async function creerSiteAction(
         erreur: `Le domaine "${domainePrincipal}" est déjà inscrit sur AxiSolver.`,
       };
     }
-    /* En attendant stabilisation, on fait remonter la sérialisation
-       JSON complète à l'UI — toutes les propriétés, y compris celles
-       cachées sur `.cause`. À retirer après stabilisation. */
-    let dump: string;
-    try {
-      dump = JSON.stringify(detailsBruts, null, 2).slice(0, 2500);
-    } catch {
-      dump = msg;
-    }
+
+    const dump =
+      Object.keys(infosCause).length > 0
+        ? JSON.stringify(infosCause, null, 2)
+        : `(cause non trouvée)\n\nMessage top-level :\n${msg.slice(0, 500)}`;
     return {
-      erreur: `Création impossible.\n\nDUMP ERREUR (temporaire) :\n${dump}`,
+      erreur: `Création impossible.\n\nDUMP CAUSE (temporaire) :\n${dump}`,
     };
   }
 
