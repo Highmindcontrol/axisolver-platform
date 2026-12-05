@@ -5,11 +5,35 @@
  *   <script src="https://axisolver.app/v1.js" data-site-id="xxx" async></script>
  *
  * Comportement :
- *   1. Injecte un cercle rayonnant fixé en bas à droite
+ *   1. Injecte un cercle rayonnant fixé en bas à droite (mode A par
+ *      défaut — autres modes à venir : bandeau sticky, modal centré).
  *   2. Au clic, ouvre une iframe https://axisolver.app/embed/{slug}
- *      en overlay (modale sur desktop, plein écran sur mobile)
+ *      en overlay (modale sur desktop, plein écran sur mobile).
  *   3. L'iframe peut poster { type: "axi:fermer" } pour se fermer
- *      elle-même et { type: "axi:pret" } pour signaler le chargement
+ *      elle-même et { type: "axi:pret" } pour signaler le chargement.
+ *
+ * API JS publique — `window.AxiSolver` :
+ *   .open()                → ouvre le widget
+ *   .close()               → ferme le widget
+ *   .toggle()              → bascule
+ *   .ask(texte)            → ouvre + pré-remplit le champ de saisie
+ *                            (ou envoie direct si l'iframe le permet)
+ *   .isOpen()              → booléen
+ *   .on(event, callback)   → écoute un événement
+ *                            ("opened" | "closed" | "ready" | "message")
+ *   .off(event, callback)  → désinscrit
+ *   .setMode(mode)         → bascule de mode d'affichage à chaud
+ *                            ("pastille" | "bandeau" | "modal")
+ *   .siteId                → read-only
+ *   .version               → read-only
+ *
+ * Alias français (rétro-compatibilité V1.0) : .ouvrir, .fermer.
+ *
+ * Doctrine 5 déc 2026, François : l'API JS permet aux sites hôtes
+ * un peu avancés (ex: ataraxis.group) de piloter le widget depuis
+ * leur propre UI (ex: bouton dans une barre maison) plutôt que
+ * d'afficher la pastille native. Utile avec le flag
+ * `masquer_declencheur_defaut` à venir.
  *
  * Zéro dépendance, zéro framework, zéro CSS externe. Toutes les
  * styles sont inline avec préfixe axi- pour éviter tout conflit
@@ -66,11 +90,44 @@
   }
 
   var EMBED_URL = baseUrl + "/embed/" + encodeURIComponent(siteId);
+  var VERSION = "1.1.0";
+
+  // ─── Pub/Sub événements ─────────────────────────────────────────
+  // On expose un mini bus d'événements pour que le site hôte puisse
+  // réagir à l'ouverture/fermeture/ready/message du widget sans
+  // monkeypatcher nos fonctions internes.
+  var EVENTS_SUPPORTES = ["opened", "closed", "ready", "message"];
+  var abonnes = {};
+  function on(evt, cb) {
+    if (EVENTS_SUPPORTES.indexOf(evt) === -1) {
+      console.warn("[AxiSolver] event inconnu:", evt);
+      return;
+    }
+    if (typeof cb !== "function") return;
+    (abonnes[evt] = abonnes[evt] || []).push(cb);
+  }
+  function off(evt, cb) {
+    if (!abonnes[evt]) return;
+    abonnes[evt] = abonnes[evt].filter(function (f) {
+      return f !== cb;
+    });
+  }
+  function emit(evt, payload) {
+    if (!abonnes[evt]) return;
+    for (var i = 0; i < abonnes[evt].length; i++) {
+      try {
+        abonnes[evt][i](payload);
+      } catch (e) {
+        console.error("[AxiSolver] handler", evt, "a levé:", e);
+      }
+    }
+  }
 
   // ─── Styles isolés ────────────────────────────────────────────
   var style = document.createElement("style");
   style.textContent =
     ".axi-root{all:initial;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;position:fixed;z-index:2147483647;bottom:24px;right:24px}" +
+    ".axi-root.axi-hide{display:none}" +
     ".axi-bouton{position:relative;width:56px;height:56px;cursor:pointer;border:none;padding:0;background:transparent}" +
     ".axi-onde{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(139,92,246,.55);animation:axi-pulse 2.6s cubic-bezier(.2,.6,.3,1) infinite}" +
     ".axi-onde-2{animation-delay:1.3s}" +
@@ -110,6 +167,8 @@
 
   var iframe = null;
   var ouvert = false;
+  var iframePrete = false;
+  var fileAttenteMessages = []; // messages à envoyer dès que l'iframe est prête
 
   function creerIframe() {
     if (iframe) return;
@@ -123,6 +182,27 @@
     panneau.appendChild(iframe);
   }
 
+  function postMessageIframe(msg) {
+    if (!iframe || !iframe.contentWindow) {
+      fileAttenteMessages.push(msg);
+      return;
+    }
+    if (!iframePrete) {
+      fileAttenteMessages.push(msg);
+      return;
+    }
+    iframe.contentWindow.postMessage(msg, baseUrl);
+  }
+
+  function viderFileAttente() {
+    while (fileAttenteMessages.length > 0) {
+      var m = fileAttenteMessages.shift();
+      if (iframe && iframe.contentWindow) {
+        iframe.contentWindow.postMessage(m, baseUrl);
+      }
+    }
+  }
+
   function ouvrir() {
     if (ouvert) return;
     creerIframe();
@@ -130,6 +210,7 @@
     overlay.classList.add("on");
     panneau.classList.add("on");
     bouton.style.display = "none";
+    emit("opened");
   }
 
   function fermer() {
@@ -138,6 +219,46 @@
     overlay.classList.remove("on");
     panneau.classList.remove("on");
     bouton.style.display = "";
+    emit("closed");
+  }
+
+  function toggle() {
+    if (ouvert) fermer();
+    else ouvrir();
+  }
+
+  function ask(texte) {
+    if (typeof texte !== "string" || !texte.trim()) {
+      console.warn("[AxiSolver] ask() : texte vide ignoré");
+      return;
+    }
+    ouvrir();
+    // L'iframe écoute axi:prefill-message et pré-remplit le champ.
+    // Si elle n'est pas encore prête, le message part dans la file
+    // d'attente et sera délivré après axi:pret.
+    postMessageIframe({
+      type: "axi:prefill-message",
+      texte: texte,
+    });
+  }
+
+  function isOpen() {
+    return ouvert;
+  }
+
+  function setMode(mode) {
+    /* V1.1 : seul le mode "pastille" (défaut historique) est
+       implémenté dans le loader. Les modes "bandeau" et "modal"
+       arrivent dans les prochains commits. En attendant, on log
+       un warn pour ne pas planter les intégrations futures. */
+    if (mode === "pastille") return;
+    if (mode === "bandeau" || mode === "modal") {
+      console.warn(
+        "[AxiSolver] setMode('" + mode + "') : mode non encore implémenté, reste en pastille",
+      );
+      return;
+    }
+    console.warn("[AxiSolver] setMode() : mode inconnu:", mode);
   }
 
   bouton.addEventListener("click", ouvrir);
@@ -145,9 +266,21 @@
 
   window.addEventListener("message", function (e) {
     if (!e.data || typeof e.data !== "object") return;
-    if (e.data.type === "axi:fermer") fermer();
+    if (e.data.type === "axi:fermer") {
+      fermer();
+      return;
+    }
     if (e.data.type === "axi:pret") {
-      // Signal : widget prêt (hook futur pour analytics)
+      iframePrete = true;
+      emit("ready");
+      viderFileAttente();
+      return;
+    }
+    if (e.data.type === "axi:message") {
+      // L'iframe peut relayer des événements de conversation au site
+      // hôte via { type: "axi:message", payload: { role, content, ts } }
+      emit("message", e.data.payload);
+      return;
     }
   });
 
@@ -158,9 +291,42 @@
 
   // API publique globale
   window.AxiSolver = {
+    // ─── API moderne (anglais, préférer) ──────
+    open: ouvrir,
+    close: fermer,
+    toggle: toggle,
+    ask: ask,
+    isOpen: isOpen,
+    on: on,
+    off: off,
+    setMode: setMode,
+
+    // ─── Alias historique (français, rétro-compat V1.0) ──────
     ouvrir: ouvrir,
     fermer: fermer,
+
+    // ─── Metadata ──────
     siteId: siteId,
-    version: "1.0.0",
+    version: VERSION,
   };
+
+  // Vide la file d'attente de calls API posés par le site hôte
+  // AVANT le chargement du script (pattern Google Analytics).
+  // Le site peut faire : window.AxiSolverQueue = window.AxiSolverQueue || [];
+  //                     window.AxiSolverQueue.push(['ask', 'Bonjour']);
+  if (window.AxiSolverQueue && window.AxiSolverQueue.length) {
+    var q = window.AxiSolverQueue;
+    for (var k = 0; k < q.length; k++) {
+      try {
+        var call = q[k];
+        if (!call || !call.length) continue;
+        var fn = window.AxiSolver[call[0]];
+        if (typeof fn === "function") {
+          fn.apply(null, call.slice(1));
+        }
+      } catch (e) {
+        console.error("[AxiSolver] replay queue error:", e);
+      }
+    }
+  }
 })();
