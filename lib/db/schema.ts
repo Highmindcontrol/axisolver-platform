@@ -170,11 +170,26 @@ export const siteConfigs = pgTable("site_configs", {
   majLe: timestamp("maj_le", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/** Mode d'ouverture du widget côté site hôte. Doctrine 5 déc 2026,
+ *  François : trois modes au choix du client.
+ *   - "pastille" : bouton fixe à un coin (défaut historique)
+ *   - "bandeau"  : barre sticky sous le menu qui pousse le contenu
+ *   - "modal"    : pop-up centrée avec backdrop */
+export type ModeOuverture = "pastille" | "bandeau" | "modal";
+
+/** Position de la pastille sur le viewport. 4 coins supportés
+ *  (étendu le 5 déc 2026 depuis 2 coins historiques). */
+export type PositionPastille =
+  | "bas-droite"
+  | "bas-gauche"
+  | "haut-droite"
+  | "haut-gauche";
+
 export type BrandingConfig = {
   couleurPrincipale: string;
   couleurSecondaire: string;
   logoUrl: string | null;
-  position: "bas-droite" | "bas-gauche";
+  position: PositionPastille;
   afficherPropulsePar: boolean;
   /** Nom d'icône lucide (ex. "globe", "building-2") pour identifier
    *  le site dans la barre du haut du dashboard client. Optionnel
@@ -184,6 +199,19 @@ export type BrandingConfig = {
    *  métier). Voir lib/axi-solver/archetypes-layout.ts. Optionnel
    *  pour compatibilité, fallback « classique ». */
   archetypeLayout?: string;
+  /** Mode d'ouverture (ajouté 5 déc 2026). Pastille par défaut. */
+  modeOuverture?: ModeOuverture;
+  /** Décalage fin x/y en pixels par rapport à la position par défaut
+   *  du coin — permet d'éviter les conflits avec d'autres widgets du
+   *  site hôte. 24 px par défaut (taille actuelle hardcodée en CSS). */
+  positionOffsetX?: number;
+  positionOffsetY?: number;
+  /** Si true, le script v1.js n'affiche PAS le déclencheur natif
+   *  (pastille / bandeau / modal). Le site hôte doit déclencher
+   *  l'ouverture via window.AxiSolver.open() depuis son propre
+   *  bouton. Utile pour les intégrations avancées (ex: ataraxis.group
+   *  qui a sa barre AXI maison). */
+  masquerDeclencheurDefaut?: boolean;
 };
 
 /* ─── Options d'accueil ─────────────────────────────────────────── */

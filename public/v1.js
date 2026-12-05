@@ -90,7 +90,24 @@
   }
 
   var EMBED_URL = baseUrl + "/embed/" + encodeURIComponent(siteId);
-  var VERSION = "1.1.0";
+  var CONFIG_URL =
+    baseUrl + "/api/sites/" + encodeURIComponent(siteId) + "/widget-config";
+  var VERSION = "1.2.0";
+
+  // Config par défaut tant que le fetch n'a pas répondu. Sans fetch
+  // (réseau coupé, endpoint HS), le widget reste fonctionnel dans
+  // ces valeurs historiques.
+  var config = {
+    siteId: siteId,
+    modeOuverture: "pastille",
+    position: "bas-droite",
+    positionOffsetX: 24,
+    positionOffsetY: 24,
+    masquerDeclencheurDefaut: false,
+    couleurPrincipale: "#6366f1",
+    couleurSecondaire: "#8b5cf6",
+    afficherPropulsePar: true,
+  };
 
   // ─── Pub/Sub événements ─────────────────────────────────────────
   // On expose un mini bus d'événements pour que le site hôte puisse
@@ -288,6 +305,115 @@
   document.body.appendChild(overlay);
   document.body.appendChild(panneau);
   document.body.appendChild(root);
+
+  // ─── Application de la config distante ─────────────────────────
+  function appliquerPositionPastille() {
+    // Nettoie les positions, puis applique la bonne combinaison
+    // top/bottom/left/right selon la config.
+    root.style.top = "";
+    root.style.bottom = "";
+    root.style.left = "";
+    root.style.right = "";
+    var ox = config.positionOffsetX + "px";
+    var oy = config.positionOffsetY + "px";
+    var pos = config.position;
+    if (pos === "haut-droite") {
+      root.style.top = oy;
+      root.style.right = ox;
+    } else if (pos === "haut-gauche") {
+      root.style.top = oy;
+      root.style.left = ox;
+    } else if (pos === "bas-gauche") {
+      root.style.bottom = oy;
+      root.style.left = ox;
+    } else {
+      // "bas-droite" par défaut
+      root.style.bottom = oy;
+      root.style.right = ox;
+    }
+  }
+
+  function appliquerCouleursPastille() {
+    // Le noyau du bouton est stylé via un gradient linéaire avec
+    // deux couleurs. On surcharge dynamiquement via inline.
+    var noyau = root.querySelector(".axi-noyau");
+    if (noyau) {
+      noyau.style.background =
+        "linear-gradient(135deg," + config.couleurPrincipale +
+        "," + config.couleurSecondaire + ")";
+    }
+    var ondes = root.querySelectorAll(".axi-onde");
+    for (var o = 0; o < ondes.length; o++) {
+      // Convertit hex → rgba(.55) pour l'anneau pulsé
+      ondes[o].style.borderColor = config.couleurSecondaire;
+      ondes[o].style.opacity = "0.55";
+    }
+  }
+
+  function appliquerMasquageDeclencheur() {
+    if (config.masquerDeclencheurDefaut) {
+      root.classList.add("axi-hide");
+    } else {
+      root.classList.remove("axi-hide");
+    }
+  }
+
+  function appliquerMode() {
+    // V1.2 : seul le mode "pastille" est rendu côté loader. Les
+    // modes "bandeau" et "modal" arrivent dans les commits suivants,
+    // avec leur propre rendu. En attendant on reste en pastille.
+    // (Le setMode de l'API JS est déjà en place pour le futur.)
+    if (config.modeOuverture !== "pastille") {
+      // Pas encore implémenté — on reste en pastille sans warn
+      // (le warn est déjà fait au setMode() manuel).
+    }
+  }
+
+  function appliquerConfig() {
+    appliquerPositionPastille();
+    appliquerCouleursPastille();
+    appliquerMasquageDeclencheur();
+    appliquerMode();
+  }
+
+  // Fetch la config du site hôte (non bloquant — le widget reste
+  // fonctionnel même si le fetch échoue, avec les valeurs par défaut).
+  function fetchConfig() {
+    if (typeof fetch !== "function") return;
+    fetch(CONFIG_URL, { credentials: "omit" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("widget-config HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || typeof data !== "object") return;
+        // Merge sans écraser les valeurs par défaut si champ null/undef
+        var keys = [
+          "modeOuverture",
+          "position",
+          "positionOffsetX",
+          "positionOffsetY",
+          "masquerDeclencheurDefaut",
+          "couleurPrincipale",
+          "couleurSecondaire",
+          "afficherPropulsePar",
+        ];
+        for (var kk = 0; kk < keys.length; kk++) {
+          var k = keys[kk];
+          if (data[k] !== undefined && data[k] !== null) {
+            config[k] = data[k];
+          }
+        }
+        appliquerConfig();
+      })
+      .catch(function (e) {
+        console.warn("[AxiSolver] widget-config indisponible, valeurs par défaut :", e.message);
+      });
+  }
+
+  // Applique les defaults immédiatement puis fetch la config
+  appliquerConfig();
+  fetchConfig();
 
   // API publique globale
   window.AxiSolver = {
