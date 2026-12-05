@@ -92,7 +92,7 @@
   var EMBED_URL = baseUrl + "/embed/" + encodeURIComponent(siteId);
   var CONFIG_URL =
     baseUrl + "/api/sites/" + encodeURIComponent(siteId) + "/widget-config";
-  var VERSION = "1.2.0";
+  var VERSION = "1.3.0";
 
   // Config par défaut tant que le fetch n'a pas répondu. Sans fetch
   // (réseau coupé, endpoint HS), le widget reste fonctionnel dans
@@ -155,7 +155,21 @@
     ".axi-panneau{position:fixed;bottom:92px;right:24px;width:380px;height:620px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.3);z-index:2147483647;overflow:hidden;transform:translateY(20px) scale(.96);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .25s ease;pointer-events:none}" +
     ".axi-panneau.on{transform:translateY(0) scale(1);opacity:1;pointer-events:auto}" +
     ".axi-panneau iframe{width:100%;height:100%;border:0;display:block;background:transparent}" +
-    "@media (max-width:640px){.axi-panneau{bottom:0;right:0;left:0;top:0;width:100%;height:100%;max-height:100%;border-radius:0}.axi-root{bottom:16px;right:16px}}";
+    "@media (max-width:640px){.axi-panneau{bottom:0;right:0;left:0;top:0;width:100%;height:100%;max-height:100%;border-radius:0}.axi-root{bottom:16px;right:16px}}" +
+    /* ─── Mode BANDEAU (sticky top qui pousse le contenu) ─── */
+    ".axi-bandeau{all:initial;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:block;width:100%;max-height:0;overflow:hidden;transition:max-height .6s cubic-bezier(.2,.7,.3,1);background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;position:relative;z-index:2147483647}" +
+    ".axi-bandeau.on{max-height:85vh}" +
+    ".axi-bandeau.axi-hide{display:none}" +
+    ".axi-bandeau-barre{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;min-height:48px;cursor:pointer;user-select:none}" +
+    ".axi-bandeau-cta{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#fff}" +
+    ".axi-bandeau-point{position:relative;display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff}" +
+    ".axi-bandeau-point::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:axi-pulse 2.2s cubic-bezier(.2,.6,.3,1) infinite}" +
+    ".axi-bandeau-fleche{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.18);font-size:16px;line-height:1;transition:transform .4s ease}" +
+    ".axi-bandeau.on .axi-bandeau-fleche{transform:rotate(180deg)}" +
+    ".axi-bandeau-zone{height:0;opacity:0;transition:opacity .35s ease .15s;overflow:hidden}" +
+    ".axi-bandeau.on .axi-bandeau-zone{height:calc(85vh - 48px);opacity:1;background:#fff}" +
+    ".axi-bandeau-zone iframe{width:100%;height:100%;border:0;display:block;background:transparent}" +
+    "@media (max-width:640px){.axi-bandeau.on{max-height:100vh}.axi-bandeau.on .axi-bandeau-zone{height:calc(100vh - 48px)}}";
   document.head.appendChild(style);
 
   // ─── Container racine ──────────────────────────────────────────
@@ -176,13 +190,31 @@
     '<span class="axi-onde axi-onde-2"></span>' +
     '<span class="axi-noyau">A</span>';
 
-  // Panneau avec iframe
+  // Panneau avec iframe (mode pastille)
   var panneau = document.createElement("div");
   panneau.className = "axi-panneau";
   panneau.setAttribute("role", "dialog");
   panneau.setAttribute("aria-label", "Assistant AxiSolver");
 
+  // Bandeau sticky (mode bandeau) — injecté en tête de body, pousse
+  // le contenu de la page vers le bas à l'ouverture. Masqué par
+  // défaut via axi-hide, activé quand config.modeOuverture === "bandeau".
+  var bandeau = document.createElement("div");
+  bandeau.className = "axi-bandeau axi-hide";
+  bandeau.setAttribute("role", "region");
+  bandeau.setAttribute("aria-label", "Assistant AxiSolver");
+  var bandeauBarre = document.createElement("div");
+  bandeauBarre.className = "axi-bandeau-barre";
+  bandeauBarre.innerHTML =
+    '<span class="axi-bandeau-cta"><span class="axi-bandeau-point"></span><span>Parler à AXI — une question ?</span></span>' +
+    '<span class="axi-bandeau-fleche" aria-hidden="true">▾</span>';
+  var bandeauZone = document.createElement("div");
+  bandeauZone.className = "axi-bandeau-zone";
+  bandeau.appendChild(bandeauBarre);
+  bandeau.appendChild(bandeauZone);
+
   var iframe = null;
+  var iframeHost = panneau; // par défaut, mode pastille
   var ouvert = false;
   var iframePrete = false;
   var fileAttenteMessages = []; // messages à envoyer dès que l'iframe est prête
@@ -196,7 +228,17 @@
       "allow",
       "microphone *; clipboard-write *; autoplay *",
     );
-    panneau.appendChild(iframe);
+    iframeHost.appendChild(iframe);
+  }
+
+  /* Déplace l'iframe entre les différents hosts (panneau pastille,
+     zone bandeau, zone modal futur). Préserve son contexte et évite
+     de recréer l'iframe à chaque bascule de mode. */
+  function basculerIframeVers(nouveauHost) {
+    iframeHost = nouveauHost;
+    if (iframe && iframe.parentNode !== nouveauHost) {
+      nouveauHost.appendChild(iframe);
+    }
   }
 
   function postMessageIframe(msg) {
@@ -224,18 +266,26 @@
     if (ouvert) return;
     creerIframe();
     ouvert = true;
-    overlay.classList.add("on");
-    panneau.classList.add("on");
-    bouton.style.display = "none";
+    if (config.modeOuverture === "bandeau") {
+      bandeau.classList.add("on");
+    } else {
+      overlay.classList.add("on");
+      panneau.classList.add("on");
+      bouton.style.display = "none";
+    }
     emit("opened");
   }
 
   function fermer() {
     if (!ouvert) return;
     ouvert = false;
-    overlay.classList.remove("on");
-    panneau.classList.remove("on");
-    bouton.style.display = "";
+    if (config.modeOuverture === "bandeau") {
+      bandeau.classList.remove("on");
+    } else {
+      overlay.classList.remove("on");
+      panneau.classList.remove("on");
+      bouton.style.display = "";
+    }
     emit("closed");
   }
 
@@ -264,14 +314,16 @@
   }
 
   function setMode(mode) {
-    /* V1.1 : seul le mode "pastille" (défaut historique) est
-       implémenté dans le loader. Les modes "bandeau" et "modal"
-       arrivent dans les prochains commits. En attendant, on log
-       un warn pour ne pas planter les intégrations futures. */
-    if (mode === "pastille") return;
-    if (mode === "bandeau" || mode === "modal") {
+    /* V1.3 : "pastille" + "bandeau" implémentés. "modal" à venir. */
+    if (mode === "pastille" || mode === "bandeau") {
+      if (ouvert) fermer();
+      config.modeOuverture = mode;
+      appliquerConfig();
+      return;
+    }
+    if (mode === "modal") {
       console.warn(
-        "[AxiSolver] setMode('" + mode + "') : mode non encore implémenté, reste en pastille",
+        "[AxiSolver] setMode('modal') : pas encore implémenté, reste en pastille",
       );
       return;
     }
@@ -280,6 +332,10 @@
 
   bouton.addEventListener("click", ouvrir);
   overlay.addEventListener("click", fermer);
+  bandeauBarre.addEventListener("click", function () {
+    if (ouvert) fermer();
+    else ouvrir();
+  });
 
   window.addEventListener("message", function (e) {
     if (!e.data || typeof e.data !== "object") return;
@@ -305,6 +361,16 @@
   document.body.appendChild(overlay);
   document.body.appendChild(panneau);
   document.body.appendChild(root);
+
+  /* Le bandeau est injecté en TÊTE de body (prepend) pour qu'il
+     pousse naturellement le contenu existant vers le bas quand il
+     s'ouvre. Il reste caché (axi-hide) tant que config.modeOuverture
+     n'est pas "bandeau". */
+  if (document.body.firstChild) {
+    document.body.insertBefore(bandeau, document.body.firstChild);
+  } else {
+    document.body.appendChild(bandeau);
+  }
 
   // ─── Application de la config distante ─────────────────────────
   function appliquerPositionPastille() {
@@ -351,21 +417,45 @@
   }
 
   function appliquerMasquageDeclencheur() {
+    /* Si masquerDeclencheurDefaut, on cache AUSSI bien la pastille
+       que le bandeau — le site hôte pilote via window.AxiSolver.open()
+       depuis son propre bouton. */
     if (config.masquerDeclencheurDefaut) {
       root.classList.add("axi-hide");
+      bandeau.classList.add("axi-hide");
+      return;
+    }
+    // Rend visible uniquement le déclencheur correspondant au mode
+    if (config.modeOuverture === "bandeau") {
+      root.classList.add("axi-hide");
+      bandeau.classList.remove("axi-hide");
+      // Bascule l'iframe vers la zone bandeau si déjà créée
+      basculerIframeVers(bandeauZone);
     } else {
+      // Pastille (défaut)
       root.classList.remove("axi-hide");
+      bandeau.classList.add("axi-hide");
+      basculerIframeVers(panneau);
     }
   }
 
+  function appliquerCouleursBandeau() {
+    bandeau.style.background =
+      "linear-gradient(135deg," + config.couleurPrincipale +
+      "," + config.couleurSecondaire + ")";
+  }
+
   function appliquerMode() {
-    // V1.2 : seul le mode "pastille" est rendu côté loader. Les
-    // modes "bandeau" et "modal" arrivent dans les commits suivants,
-    // avec leur propre rendu. En attendant on reste en pastille.
-    // (Le setMode de l'API JS est déjà en place pour le futur.)
-    if (config.modeOuverture !== "pastille") {
-      // Pas encore implémenté — on reste en pastille sans warn
-      // (le warn est déjà fait au setMode() manuel).
+    appliquerCouleursBandeau();
+    /* Le switch pastille/bandeau est géré par appliquerMasquageDeclencheur
+       (même fonction, double responsabilité : masque le déclencheur si
+       flag masquerDeclencheurDefaut OU affiche le bon déclencheur selon
+       le mode). Le mode "modal" arrive au prochain commit. */
+    if (config.modeOuverture === "modal") {
+      console.warn(
+        "[AxiSolver] mode 'modal' pas encore implémenté, fallback pastille",
+      );
+      config.modeOuverture = "pastille";
     }
   }
 
