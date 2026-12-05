@@ -56,6 +56,7 @@ export function FormulaireConfiguration({
   couleurPrincipale,
   couleurSecondaire,
   afficherPropulsePar,
+  modeOuverture,
   position,
   positionOffsetX,
   positionOffsetY,
@@ -72,6 +73,7 @@ export function FormulaireConfiguration({
   couleurPrincipale: string;
   couleurSecondaire: string;
   afficherPropulsePar: boolean;
+  modeOuverture: "pastille" | "bandeau" | "modal";
   position:
     | "bas-droite"
     | "bas-gauche"
@@ -280,6 +282,34 @@ export function FormulaireConfiguration({
             </p>
           </div>
         </label>
+
+        {/* ─── Mode d'ouverture du widget ─────── */}
+        <div className="mt-6">
+          <label className="mb-1.5 block text-sm font-medium text-slate-900">
+            Mode d&apos;ouverture
+          </label>
+          <select
+            name="modeOuverture"
+            defaultValue={modeOuverture}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          >
+            <option value="pastille">
+              Pastille coin (défaut) — petit bouton fixe qui ouvre un panneau flottant
+            </option>
+            <option value="bandeau">
+              Bandeau en haut — barre fine sous le menu qui pousse le contenu
+            </option>
+            <option value="modal">
+              Modal centré — pop-up plein centre avec fond grisé
+            </option>
+          </select>
+          <p className="mt-1.5 text-xs text-slate-600">
+            Le mode choisi contrôle la manière dont AXI apparaît sur
+            votre site. Vous pouvez aussi masquer complètement le
+            déclencheur par défaut et piloter l&apos;ouverture depuis
+            votre propre bouton (case ci-dessous).
+          </p>
+        </div>
 
         {/* ─── Position et comportement de la pastille ─────── */}
         <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto_auto]">

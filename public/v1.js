@@ -92,7 +92,7 @@
   var EMBED_URL = baseUrl + "/embed/" + encodeURIComponent(siteId);
   var CONFIG_URL =
     baseUrl + "/api/sites/" + encodeURIComponent(siteId) + "/widget-config";
-  var VERSION = "1.3.0";
+  var VERSION = "1.4.0";
 
   // Config par défaut tant que le fetch n'a pas répondu. Sans fetch
   // (réseau coupé, endpoint HS), le widget reste fonctionnel dans
@@ -169,7 +169,16 @@
     ".axi-bandeau-zone{height:0;opacity:0;transition:opacity .35s ease .15s;overflow:hidden}" +
     ".axi-bandeau.on .axi-bandeau-zone{height:calc(85vh - 48px);opacity:1;background:#fff}" +
     ".axi-bandeau-zone iframe{width:100%;height:100%;border:0;display:block;background:transparent}" +
-    "@media (max-width:640px){.axi-bandeau.on{max-height:100vh}.axi-bandeau.on .axi-bandeau-zone{height:calc(100vh - 48px)}}";
+    "@media (max-width:640px){.axi-bandeau.on{max-height:100vh}.axi-bandeau.on .axi-bandeau-zone{height:calc(100vh - 48px)}}" +
+    /* ─── Mode MODAL (pop-up centré avec backdrop) ─── */
+    ".axi-modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2147483646;opacity:0;transition:opacity .3s ease;pointer-events:none}" +
+    ".axi-modal-backdrop.on{opacity:1;pointer-events:auto}" +
+    ".axi-modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.92);width:min(900px,calc(100vw - 48px));height:min(700px,calc(100vh - 96px));background:#fff;border-radius:20px;box-shadow:0 30px 80px rgba(15,23,42,.45);z-index:2147483647;overflow:hidden;opacity:0;transition:transform .35s cubic-bezier(.2,.8,.3,1),opacity .25s ease;pointer-events:none}" +
+    ".axi-modal.on{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}" +
+    ".axi-modal iframe{width:100%;height:100%;border:0;display:block;background:transparent}" +
+    ".axi-modal-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(15,23,42,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;line-height:1;color:#0f172a;transition:background .2s ease;z-index:10}" +
+    ".axi-modal-close:hover{background:rgba(15,23,42,.18)}" +
+    "@media (max-width:640px){.axi-modal{top:0;left:0;transform:none;width:100vw;height:100vh;border-radius:0}.axi-modal.on{transform:none}}";
   document.head.appendChild(style);
 
   // ─── Container racine ──────────────────────────────────────────
@@ -212,6 +221,20 @@
   bandeauZone.className = "axi-bandeau-zone";
   bandeau.appendChild(bandeauBarre);
   bandeau.appendChild(bandeauZone);
+
+  // Modal centré (mode modal) — monté toujours, caché par défaut
+  var modalBackdrop = document.createElement("div");
+  modalBackdrop.className = "axi-modal-backdrop";
+  var modal = document.createElement("div");
+  modal.className = "axi-modal";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", "Assistant AxiSolver");
+  var modalClose = document.createElement("button");
+  modalClose.className = "axi-modal-close";
+  modalClose.setAttribute("aria-label", "Fermer");
+  modalClose.innerHTML = "✕";
+  modal.appendChild(modalClose);
 
   var iframe = null;
   var iframeHost = panneau; // par défaut, mode pastille
@@ -268,6 +291,9 @@
     ouvert = true;
     if (config.modeOuverture === "bandeau") {
       bandeau.classList.add("on");
+    } else if (config.modeOuverture === "modal") {
+      modalBackdrop.classList.add("on");
+      modal.classList.add("on");
     } else {
       overlay.classList.add("on");
       panneau.classList.add("on");
@@ -281,6 +307,9 @@
     ouvert = false;
     if (config.modeOuverture === "bandeau") {
       bandeau.classList.remove("on");
+    } else if (config.modeOuverture === "modal") {
+      modalBackdrop.classList.remove("on");
+      modal.classList.remove("on");
     } else {
       overlay.classList.remove("on");
       panneau.classList.remove("on");
@@ -314,17 +343,11 @@
   }
 
   function setMode(mode) {
-    /* V1.3 : "pastille" + "bandeau" implémentés. "modal" à venir. */
-    if (mode === "pastille" || mode === "bandeau") {
+    /* V1.4 : "pastille" + "bandeau" + "modal" implémentés. */
+    if (mode === "pastille" || mode === "bandeau" || mode === "modal") {
       if (ouvert) fermer();
       config.modeOuverture = mode;
       appliquerConfig();
-      return;
-    }
-    if (mode === "modal") {
-      console.warn(
-        "[AxiSolver] setMode('modal') : pas encore implémenté, reste en pastille",
-      );
       return;
     }
     console.warn("[AxiSolver] setMode() : mode inconnu:", mode);
@@ -335,6 +358,14 @@
   bandeauBarre.addEventListener("click", function () {
     if (ouvert) fermer();
     else ouvrir();
+  });
+  modalBackdrop.addEventListener("click", fermer);
+  modalClose.addEventListener("click", fermer);
+  /* ESC pour fermer le modal (accessibilité) */
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && ouvert && config.modeOuverture === "modal") {
+      fermer();
+    }
   });
 
   window.addEventListener("message", function (e) {
@@ -371,6 +402,8 @@
   } else {
     document.body.appendChild(bandeau);
   }
+  document.body.appendChild(modalBackdrop);
+  document.body.appendChild(modal);
 
   // ─── Application de la config distante ─────────────────────────
   function appliquerPositionPastille() {
@@ -417,20 +450,34 @@
   }
 
   function appliquerMasquageDeclencheur() {
-    /* Si masquerDeclencheurDefaut, on cache AUSSI bien la pastille
-       que le bandeau — le site hôte pilote via window.AxiSolver.open()
-       depuis son propre bouton. */
+    /* Si masquerDeclencheurDefaut, on cache la pastille ET le
+       bandeau — le site hôte pilote via window.AxiSolver.open()
+       depuis son propre bouton. Le modal n'a pas de déclencheur
+       natif visible (il est toujours ouvert sur demande explicite),
+       donc rien à masquer côté modal. */
     if (config.masquerDeclencheurDefaut) {
       root.classList.add("axi-hide");
       bandeau.classList.add("axi-hide");
+      // Choisit l'host iframe selon le mode (pour quand .open() est appelé)
+      if (config.modeOuverture === "modal") basculerIframeVers(modal);
+      else if (config.modeOuverture === "bandeau") basculerIframeVers(bandeauZone);
+      else basculerIframeVers(panneau);
       return;
     }
-    // Rend visible uniquement le déclencheur correspondant au mode
+    // Déclencheur visible selon le mode
     if (config.modeOuverture === "bandeau") {
       root.classList.add("axi-hide");
       bandeau.classList.remove("axi-hide");
-      // Bascule l'iframe vers la zone bandeau si déjà créée
       basculerIframeVers(bandeauZone);
+    } else if (config.modeOuverture === "modal") {
+      /* Mode modal : pas de déclencheur permanent natif. Le modal
+         s'ouvre uniquement via window.AxiSolver.open() ou un
+         déclencheur configuré (auto-timing, exit-intent — à venir).
+         En attendant, on affiche quand même la pastille pour que le
+         user puisse déclencher manuellement. */
+      root.classList.remove("axi-hide");
+      bandeau.classList.add("axi-hide");
+      basculerIframeVers(modal);
     } else {
       // Pastille (défaut)
       root.classList.remove("axi-hide");
@@ -447,16 +494,11 @@
 
   function appliquerMode() {
     appliquerCouleursBandeau();
-    /* Le switch pastille/bandeau est géré par appliquerMasquageDeclencheur
-       (même fonction, double responsabilité : masque le déclencheur si
-       flag masquerDeclencheurDefaut OU affiche le bon déclencheur selon
-       le mode). Le mode "modal" arrive au prochain commit. */
-    if (config.modeOuverture === "modal") {
-      console.warn(
-        "[AxiSolver] mode 'modal' pas encore implémenté, fallback pastille",
-      );
-      config.modeOuverture = "pastille";
-    }
+    /* Le switch pastille/bandeau/modal est géré par
+       appliquerMasquageDeclencheur (triple responsabilité : masque
+       le déclencheur si flag masquerDeclencheurDefaut, affiche le
+       bon déclencheur selon le mode, bascule l'iframe vers le bon
+       host pour quand .open() est appelé). */
   }
 
   function appliquerConfig() {

@@ -96,6 +96,19 @@ export async function sauverConfigurationAction(
   );
   const masquerDeclencheurDefaut =
     formData.get("masquerDeclencheurDefaut") === "on";
+  const modeOuvertureBrut = String(
+    formData.get("modeOuverture") ?? "pastille",
+  ).trim();
+  const MODES_OUVERTURE_VALIDES = new Set([
+    "pastille",
+    "bandeau",
+    "modal",
+  ] as const);
+  const modeOuverture = (MODES_OUVERTURE_VALIDES.has(
+    modeOuvertureBrut as "pastille" | "bandeau" | "modal",
+  )
+    ? modeOuvertureBrut
+    : "pastille") as "pastille" | "bandeau" | "modal";
   const domainesAutorisesBrut = String(
     formData.get("domainesAutorises") ?? "",
   );
@@ -156,7 +169,7 @@ export async function sauverConfigurationAction(
     afficherPropulsePar,
     picto: brandingActuel?.picto,
     archetypeLayout: brandingActuel?.archetypeLayout,
-    modeOuverture: brandingActuel?.modeOuverture ?? "pastille",
+    modeOuverture,
     positionOffsetX: offsetX,
     positionOffsetY: offsetY,
     masquerDeclencheurDefaut,
