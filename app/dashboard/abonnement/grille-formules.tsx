@@ -2,46 +2,28 @@
 
 import { useActionState } from "react";
 import {
-  Check,
-  Crown,
-  Loader2,
-  Mic,
-  MessageSquare,
-  Layers,
   ArrowUpRight,
+  Check,
+  Clock,
+  Crown,
+  Layers,
+  Loader2,
+  Mail,
 } from "lucide-react";
 import { FORMULES, type SlugPlan } from "@/lib/stripe/formules";
 import { souscrirePlanAction, type EtatSouscription } from "@/app/tarifs/actions";
 
 const INIT: EtatSouscription = { erreur: null };
 
-type Famille = "text" | "premium" | "pack-web";
-
-const FAMILLES: Array<{ id: Famille; label: string; icone: typeof Mic; description: string }> = [
-  {
-    id: "text",
-    label: "Text Only",
-    icone: MessageSquare,
-    description: "Chat écrit, 6 missions AxiSolver incluses",
-  },
-  {
-    id: "premium",
-    label: "Premium",
-    icone: Mic,
-    description: "Avec voix ElevenLabs ultra-réaliste",
-  },
-  {
-    id: "pack-web",
-    label: "Pack Web Marketing",
-    icone: Layers,
-    description: "5 landing pages AxiLanding + AxiSolver Premium",
-  },
-];
-
 /**
- * Grille des 6 formules avec bouton de souscription/upgrade.
- * Affiche le plan actuel différemment, met en avant la famille Premium
- * (phare), permet le changement de plan via Stripe Checkout.
+ * Grille des formules AxiSolver affichée dans le dashboard, page
+ * Abonnement. Doctrine 6 déc 2026, François :
+ *
+ *   - Grille simplifiée : AxiSolver 500 + AxiSolver 1500 (voix
+ *     incluse grâce à Kokoro self-hosted, plus de tier text-only).
+ *   - Packs Web Marketing 500 / 1500 affichés en « Prochainement »
+ *     (chantier non démarré, CTA liste d'attente par email).
+ *   - Vouvoiement systématique (destinataire = client payant AxiSolver).
  */
 export function GrilleFormules({
   planActuel,
@@ -50,6 +32,8 @@ export function GrilleFormules({
   planActuel: SlugPlan | null;
   utilisateurConnecte: boolean;
 }) {
+  const slugs = Object.keys(FORMULES) as SlugPlan[];
+
   return (
     <section className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <header className="mb-6 flex items-center gap-3">
@@ -65,46 +49,21 @@ export function GrilleFormules({
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
             {planActuel
-              ? "Change de formule à tout moment — Stripe gère le prorata automatiquement."
-              : "Choisis une formule pour activer AxiSolver sur ton site."}
+              ? "Changez de formule à tout moment — Stripe gère le prorata automatiquement."
+              : "Choisissez une formule pour activer AxiSolver sur votre site."}
           </p>
         </div>
       </header>
 
-      <div className="space-y-8">
-        {FAMILLES.map((famille) => {
-          const plans = (Object.values(FORMULES) as (typeof FORMULES)[SlugPlan][])
-            .filter((f) => f.slug.startsWith(famille.id))
-            .sort((a, b) => a.prixMensuelHt - b.prixMensuelHt);
-          const Icone = famille.icone;
-          return (
-            <div key={famille.id}>
-              <header className="mb-3 flex items-center gap-2">
-                <Icone
-                  className="h-4 w-4 text-slate-600"
-                  strokeWidth={2.2}
-                  aria-hidden
-                />
-                <h3 className="text-sm font-semibold text-slate-900">
-                  {famille.label}
-                </h3>
-                <span className="text-xs text-slate-500">
-                  — {famille.description}
-                </span>
-              </header>
-              <div className="grid gap-4 md:grid-cols-2">
-                {plans.map((plan) => (
-                  <CarteFormule
-                    key={plan.slug}
-                    plan={plan}
-                    planActuel={planActuel}
-                    utilisateurConnecte={utilisateurConnecte}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {slugs.map((slug) => (
+          <CarteFormule
+            key={slug}
+            plan={FORMULES[slug]}
+            planActuel={planActuel}
+            utilisateurConnecte={utilisateurConnecte}
+          />
+        ))}
       </div>
     </section>
   );
@@ -120,32 +79,37 @@ function CarteFormule({
   utilisateurConnecte: boolean;
 }) {
   const estActuel = planActuel === plan.slug;
-  const prixActuel = planActuel ? FORMULES[planActuel].prixMensuelHt : 0;
+  const prochainement = plan.prochainement === true;
+  const prixActuel = planActuel ? FORMULES[planActuel]?.prixMensuelHt ?? 0 : 0;
   const estSuperieur = plan.prixMensuelHt > prixActuel && !estActuel;
   const estInferieur = planActuel && plan.prixMensuelHt < prixActuel;
 
-  const libelleCta = estActuel
-    ? "Votre plan actuel"
-    : estSuperieur
-      ? "Passer à ce plan"
-      : estInferieur
-        ? "Redescendre à ce plan"
-        : plan.cta;
+  const libelleCta = prochainement
+    ? plan.cta /* « Me prévenir » */
+    : estActuel
+      ? "Votre plan actuel"
+      : estSuperieur
+        ? "Passer à ce plan"
+        : estInferieur
+          ? "Redescendre à ce plan"
+          : plan.cta;
 
   return (
     <div
       className={`relative flex flex-col rounded-xl border p-5 ${
         estActuel
           ? "border-indigo-500 bg-indigo-50/40 ring-2 ring-indigo-200"
-          : plan.phare
-            ? "border-violet-300 bg-gradient-to-br from-violet-50/60 to-indigo-50/60"
-            : "border-slate-200 bg-white"
+          : prochainement
+            ? "border-slate-200 bg-slate-50/40"
+            : plan.phare
+              ? "border-violet-300 bg-gradient-to-br from-violet-50/60 to-indigo-50/60"
+              : "border-slate-200 bg-white"
       }`}
     >
-      {plan.phare && !estActuel && (
+      {plan.phare && !estActuel && !prochainement && (
         <span className="absolute -top-2 right-4 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
           <Crown className="h-3 w-3" strokeWidth={2.4} />
-          Phare
+          Recommandé
         </span>
       )}
       {estActuel && (
@@ -154,14 +118,34 @@ function CarteFormule({
           Actuel
         </span>
       )}
+      {prochainement && (
+        <span className="absolute -top-2 right-4 inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <Clock className="h-3 w-3" strokeWidth={2.4} />
+          Prochainement
+        </span>
+      )}
 
-      <h4 className="text-sm font-bold text-slate-900">{plan.nom}</h4>
-      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+      <h4
+        className={`text-sm font-bold ${
+          prochainement ? "text-slate-600" : "text-slate-900"
+        }`}
+      >
+        {plan.nom}
+      </h4>
+      <p
+        className={`mt-1 text-xs leading-relaxed ${
+          prochainement ? "text-slate-500" : "text-slate-600"
+        }`}
+      >
         {plan.description}
       </p>
 
       <p className="mt-3 flex items-baseline gap-1">
-        <span className="text-3xl font-bold text-slate-900">
+        <span
+          className={`text-3xl font-bold ${
+            prochainement ? "text-slate-600" : "text-slate-900"
+          }`}
+        >
           {plan.prixMensuelHt}
         </span>
         <span className="text-sm text-slate-500">€ HT / mois</span>
@@ -169,9 +153,16 @@ function CarteFormule({
 
       <ul className="mt-4 flex-1 space-y-1.5">
         {plan.features.map((f, i) => (
-          <li key={i} className="flex items-start gap-1.5 text-xs text-slate-700">
+          <li
+            key={i}
+            className={`flex items-start gap-1.5 text-xs ${
+              prochainement ? "text-slate-500" : "text-slate-700"
+            }`}
+          >
             <Check
-              className="mt-0.5 h-3 w-3 flex-shrink-0 text-emerald-600"
+              className={`mt-0.5 h-3 w-3 flex-shrink-0 ${
+                prochainement ? "text-slate-400" : "text-emerald-600"
+              }`}
               strokeWidth={2.4}
             />
             {f}
@@ -180,14 +171,24 @@ function CarteFormule({
       </ul>
 
       <div className="mt-5">
-        <FormulaireChoix
-          slug={plan.slug}
-          libelle={libelleCta}
-          variante={
-            estActuel ? "actuel" : plan.phare ? "phare" : "standard"
-          }
-          utilisateurConnecte={utilisateurConnecte}
-        />
+        {prochainement ? (
+          <a
+            href={`mailto:contact@ataraxis.group?subject=${encodeURIComponent(`Liste d'attente ${plan.nom}`)}`}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600"
+          >
+            <Mail className="h-3.5 w-3.5" strokeWidth={2.4} />
+            {libelleCta}
+          </a>
+        ) : (
+          <FormulaireChoix
+            slug={plan.slug}
+            libelle={libelleCta}
+            variante={
+              estActuel ? "actuel" : plan.phare ? "phare" : "standard"
+            }
+            utilisateurConnecte={utilisateurConnecte}
+          />
+        )}
       </div>
     </div>
   );

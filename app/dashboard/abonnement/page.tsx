@@ -92,9 +92,9 @@ export default async function PageAbonnement() {
                 Aucun abonnement actif
               </h2>
               <p className="mt-0.5 text-xs text-amber-700">
-                Tu es en mode découverte, limité à 50 conversations par
-                mois tous sites confondus. Choisis une formule ci-dessous
-                pour activer AxiSolver sur ton site.
+                Vous êtes en mode découverte, limité à 50 conversations
+                par mois tous sites confondus. Choisissez une formule
+                ci-dessous pour activer AxiSolver sur votre site.
               </p>
             </div>
           </header>

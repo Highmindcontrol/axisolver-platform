@@ -63,7 +63,7 @@ export function SectionPacksSupplementaires({
           </p>
           <p className="mt-2 text-xs leading-relaxed text-slate-600">
             Achat ponctuel. Le solde non consommé est reportable sur les 3
-            mois suivants. Bascule le compteur global de ton abonnement.
+            mois suivants. Bascule le compteur global de votre abonnement.
           </p>
           <button
             type="button"
@@ -113,15 +113,14 @@ export function SectionPacksSupplementaires({
           Alternative : passer au palier supérieur
         </h3>
         <p className="mt-2 text-xs leading-relaxed text-slate-700">
-          Si tu dépasses régulièrement ton quota, il peut être plus
-          rentable de passer au plan 500 conversations plutôt que
-          d&apos;acheter des packs supplémentaires au fil de l&apos;eau.
-          Le prorata Stripe s&apos;applique automatiquement, pas de
-          double facturation.
+          Si vous dépassez régulièrement votre quota, il peut être plus
+          rentable de passer au plan supérieur plutôt que d&apos;acheter
+          des packs supplémentaires au fil de l&apos;eau. Le prorata
+          Stripe s&apos;applique automatiquement, pas de double facturation.
         </p>
         <p className="mt-3 text-[11px] text-slate-500">
-          Choisis le plan supérieur dans la section « Toutes les formules »
-          ci-dessous.
+          Choisissez le plan supérieur dans la section « Toutes les
+          formules » ci-dessous.
         </p>
       </div>
     </section>
