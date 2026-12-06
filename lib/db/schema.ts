@@ -783,6 +783,14 @@ export const rateLimitsChat = pgTable(
 /* ─── Facturation Stripe (LOT K) ────────────────────────────────── */
 
 export const planAbonnementEnum = pgEnum("plan_abonnement", [
+  /* ─── Grille actuelle (doctrine 6 déc 2026) — voix incluse partout
+     grâce à Kokoro self-hosted, plus de tier text-only payant. */
+  "standard-500",
+  "standard-1500",
+  "pack-web-500",
+  "pack-web-1500",
+  /* ─── Legacy (grille pré-6 déc 2026, conservés pour rétrocompat
+     des rows subscription existantes en prod). */
   "text-s",
   "text-l",
   "premium-s",

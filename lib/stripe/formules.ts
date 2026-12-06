@@ -1,29 +1,40 @@
 /**
  * Catalogue des formules AxiSolver standalone.
  *
- * Grille 2×2 (voir doctrine 28 oct 2026) : voix oui/non × trafic
- * petit/grand. La voix neuronale Azure est abandonnée — on garde
- * ElevenLabs comme seule voix premium, ou pas de voix du tout.
+ * Doctrine 6 déc 2026, François : bascule stratégique majeure.
+ * Le TTS passe sur Kokoro self-hosted (Bridge Workstation Ataraxis),
+ * coût marginal ~0 €. Conséquences :
+ *   1. SUPPRESSION des formules « Text Only » — la voix est désormais
+ *      incluse partout, sans surcoût fournisseur. Le client peut
+ *      désactiver la voix depuis son dashboard s'il n'en veut pas.
+ *   2. Grille simplifiée à 2 formules standard par volume :
+ *        - AxiSolver 500   — 79 €/mois  (sites vitrines PME, 90 % des cas)
+ *        - AxiSolver 1500  — 129 €/mois (e-commerce, sites actifs)
+ *   3. Les Pack Web Marketing (landing pages + widget intégré) sont
+ *      en statut « Prochainement » — chantier non démarré, à ouvrir
+ *      après le lancement de la grille standard.
  *
- *   - Text Only S (49 €) : écrit seul, 300 conv/mois
- *   - Text Only L (69 €) : écrit seul, 500 conv/mois
- *   - Premium S  (99 €) : voix ElevenLabs, 300 conv/mois — PHARE
- *   - Premium L (129 €) : voix ElevenLabs, 500 conv/mois
+ * Satisfait ou remboursé 30 jours sans question.
  *
- * Le palier à 10 000 visiteurs/mois est un conseil, pas une
- * contrainte contractuelle — le simulateur recommande, le client
- * décide. Packs supplémentaires par 100 conv à la demande
- * (10 € pour Text, 20 € pour Premium), reportables jusqu'à 3 mois
- * sur le solde non consommé.
- *
- * Satisfait ou remboursé 30 jours sans question (débit immédiat,
- * remboursement intégral si demandé dans les 30 premiers jours).
- *
- * Les stripe_price_id doivent être posés dans Vercel comme variables
+ * Les `stripe_price_id` doivent être posés dans Vercel comme variables
  * d'env après la création des produits dans Stripe Dashboard.
+ *
+ * ──────── Rétro-compat enum ────────
+ * Le pgEnum `plan_abonnement` contient encore les anciens slugs
+ * (text-s, text-l, premium-s, premium-l, pack-web-s, pack-web-l).
+ * Une migration SQL 0032 ajoutera les nouveaux slugs (standard-500,
+ * standard-1500, pack-web-500, pack-web-1500) au moment d'activer
+ * Stripe en prod. D'ici là, FORMULES n'expose que les nouveaux —
+ * aucun user ne peut souscrire aux anciens.
  */
 
 export type SlugPlan =
+  | "standard-500"
+  | "standard-1500"
+  | "pack-web-500"
+  | "pack-web-1500"
+  /* ─── Legacy (ne plus proposer, gardés pour lecture rétrocompat
+     des anciennes rows subscription — aucune en prod à ce jour). */
   | "text-s"
   | "text-l"
   | "premium-s"
@@ -45,141 +56,110 @@ export type Formule = {
   essaiJours: number;
   cta: string;
   phare?: boolean;
+  /** Si true, la carte s'affiche en « Prochainement » (grisée, pas de
+   *  CTA checkout). Permet de poser la suite de gamme avant de coder
+   *  la fonctionnalité (liste d'attente). */
+  prochainement?: boolean;
 };
 
-export const FORMULES: Record<SlugPlan, Formule> = {
-  "text-s": {
-    slug: "text-s",
-    nom: "AxiSolver Text Only 300",
+/**
+ * Catalogue exposé publiquement sur /tarifs. L'ordre des clés = l'ordre
+ * d'affichage. Les plans legacy ne sont volontairement PAS ici.
+ */
+export const FORMULES: Record<string, Formule> = {
+  "standard-500": {
+    slug: "standard-500",
+    nom: "AxiSolver 500",
     description:
-      "Toutes les missions AxiSolver sans voix synthétique. Pour les sites de moins de 10 000 visiteurs mensuels.",
-    prixMensuelHt: 49,
-    priceIdVar: "STRIPE_PRICE_ID_TEXT_S",
-    nbSitesMax: 1,
-    nbConversationsMoisMax: 300,
-    prixPackSuppHt: 10,
-    volumeConvPackSupp: 100,
-    features: [
-      "1 site",
-      "300 conversations écrites / mois",
-      "Les 6 missions AxiSolver (SEO + Analytics + Shield + Ads inclus)",
-      "Chat écrit multilingue",
-      "Base de connaissances URL + PDF",
-      "Rapports quotidiens par email",
-      "Shield widget (rate limit + anti injection)",
-      "Pack supp. de 100 conv à 10 € HT",
-    ],
-    essaiJours: 0,
-    cta: "Souscrire maintenant",
-  },
-  "text-l": {
-    slug: "text-l",
-    nom: "AxiSolver Text Only 500",
-    description:
-      "Toutes les missions AxiSolver sans voix synthétique. Pour les sites au-delà de 10 000 visiteurs mensuels.",
-    prixMensuelHt: 69,
-    priceIdVar: "STRIPE_PRICE_ID_TEXT_L",
+      "L'assistant IA complet pour les sites vitrine et PME. Voix neuronale incluse (désactivable). Idéal sous 10 000 visiteurs/mois.",
+    prixMensuelHt: 79,
+    priceIdVar: "STRIPE_PRICE_ID_STANDARD_500",
     nbSitesMax: 1,
     nbConversationsMoisMax: 500,
-    prixPackSuppHt: 10,
-    volumeConvPackSupp: 100,
-    features: [
-      "1 site",
-      "500 conversations écrites / mois",
-      "Tout Text Only S inclus",
-      "Volume adapté aux sites à forte audience",
-      "Pack supp. de 100 conv à 10 € HT",
-    ],
-    essaiJours: 0,
-    cta: "Souscrire maintenant",
-  },
-  "premium-s": {
-    slug: "premium-s",
-    nom: "AxiSolver Premium 300",
-    description:
-      "Les 6 missions avec la voix ElevenLabs ultra-réaliste. Idéal pour sites de moins de 10 000 visiteurs mensuels.",
-    prixMensuelHt: 99,
-    priceIdVar: "STRIPE_PRICE_ID_PREMIUM_S",
-    nbSitesMax: 1,
-    nbConversationsMoisMax: 300,
-    prixPackSuppHt: 20,
+    prixPackSuppHt: 15,
     volumeConvPackSupp: 100,
     phare: true,
     features: [
       "1 site",
-      "300 conversations vocales / mois",
-      "Tout Text Only inclus",
-      "Voix ElevenLabs ultra-réaliste, indiscernable d'un humain",
-      "SLA 99,9 %",
-      "Onboarding dédié",
-      "Mention « Propulsé par » masquable",
-      "Pack supp. de 100 conv à 20 € HT",
+      "500 conversations vocales / mois",
+      "Voix neuronale ultra-réaliste (désactivable au choix)",
+      "Les 6 missions AxiSolver (chat + SEO + sécurité + Ads + Shield + rapports)",
+      "Chat multilingue",
+      "Base de connaissances URL + sitemap + PDF",
+      "Rapports quotidiens par email",
+      "Shield widget (rate limit + anti-injection + CORS strict)",
+      "Pack supp. de 100 conv à 15 € HT",
     ],
     essaiJours: 0,
     cta: "Souscrire maintenant",
   },
-  "premium-l": {
-    slug: "premium-l",
-    nom: "AxiSolver Premium 500",
+  "standard-1500": {
+    slug: "standard-1500",
+    nom: "AxiSolver 1500",
     description:
-      "Les 6 missions avec la voix ElevenLabs ultra-réaliste. Pour sites au-delà de 10 000 visiteurs mensuels.",
+      "Volume e-commerce ou site à forte audience. Même expérience qu'AxiSolver 500, triple quota conversations.",
     prixMensuelHt: 129,
-    priceIdVar: "STRIPE_PRICE_ID_PREMIUM_L",
+    priceIdVar: "STRIPE_PRICE_ID_STANDARD_1500",
     nbSitesMax: 1,
-    nbConversationsMoisMax: 500,
-    prixPackSuppHt: 20,
+    nbConversationsMoisMax: 1500,
+    prixPackSuppHt: 15,
     volumeConvPackSupp: 100,
     features: [
       "1 site",
-      "500 conversations vocales / mois",
-      "Tout Premium S inclus",
-      "Volume adapté aux sites à forte audience",
-      "Pack supp. de 100 conv à 20 € HT",
+      "1 500 conversations vocales / mois",
+      "Tout AxiSolver 500 inclus",
+      "Volume adapté aux e-commerce et sites actifs",
+      "SLA 99,9 %",
+      "Onboarding dédié",
+      "Mention « Propulsé par » masquable",
+      "Pack supp. de 100 conv à 15 € HT",
     ],
     essaiJours: 0,
     cta: "Souscrire maintenant",
   },
-  "pack-web-s": {
-    slug: "pack-web-s",
-    nom: "Pack Web Marketing 300",
-    description:
-      "AxiLanding (5 landing pages créées par AXI) + AxiSolver Premium déployé sur les 5 pages. Quota 300 conversations mutualisées, pour prospects sans site existant.",
-    prixMensuelHt: 149,
-    priceIdVar: "STRIPE_PRICE_ID_PACK_WEB_S",
-    nbSitesMax: 5,
-    nbConversationsMoisMax: 300,
-    prixPackSuppHt: 20,
-    volumeConvPackSupp: 100,
-    features: [
-      "5 landing pages créées par AxiLanding (IA + 3-4 modèles éprouvés)",
-      "AxiSolver Premium déployé sur les 5 pages",
-      "300 conversations vocales mutualisées / mois",
-      "Voix ElevenLabs ultra-réaliste",
-      "Textes, boutons et structure générés automatiquement",
-      "Pack supp. de 100 conv à 20 € HT",
-    ],
-    essaiJours: 0,
-    cta: "Souscrire maintenant",
-  },
-  "pack-web-l": {
-    slug: "pack-web-l",
+  "pack-web-500": {
+    slug: "pack-web-500",
     nom: "Pack Web Marketing 500",
     description:
-      "AxiLanding (5 landing pages créées par AXI) + AxiSolver Premium déployé sur les 5 pages. Quota 500 conversations mutualisées, pour campagnes à fort trafic.",
-    prixMensuelHt: 199,
-    priceIdVar: "STRIPE_PRICE_ID_PACK_WEB_L",
+      "AxiLanding (5 landing pages créées par IA) + AxiSolver déployé sur les 5 pages, quota mutualisé. Idéal pour prospects sans site.",
+    prixMensuelHt: 149,
+    priceIdVar: "STRIPE_PRICE_ID_PACK_WEB_500",
     nbSitesMax: 5,
     nbConversationsMoisMax: 500,
-    prixPackSuppHt: 20,
+    prixPackSuppHt: 15,
     volumeConvPackSupp: 100,
+    prochainement: true,
     features: [
-      "Tout Pack Web Marketing 300 inclus",
+      "5 landing pages créées automatiquement par AxiLanding",
+      "AxiSolver déployé sur les 5 pages",
       "500 conversations vocales mutualisées / mois",
-      "Volume adapté aux campagnes publicitaires actives",
-      "Pack supp. de 100 conv à 20 € HT",
+      "Voix neuronale ultra-réaliste",
+      "Textes, visuels, structure générés par IA",
+      "Hébergement + domaine .ataraxis.site inclus",
     ],
     essaiJours: 0,
-    cta: "Souscrire maintenant",
+    cta: "Me prévenir",
+  },
+  "pack-web-1500": {
+    slug: "pack-web-1500",
+    nom: "Pack Web Marketing 1500",
+    description:
+      "Volume campagnes publicitaires. AxiLanding + AxiSolver sur 5 pages, quota 1500 conversations.",
+    prixMensuelHt: 229,
+    priceIdVar: "STRIPE_PRICE_ID_PACK_WEB_1500",
+    nbSitesMax: 5,
+    nbConversationsMoisMax: 1500,
+    prixPackSuppHt: 15,
+    volumeConvPackSupp: 100,
+    prochainement: true,
+    features: [
+      "Tout Pack Web Marketing 500 inclus",
+      "1 500 conversations vocales mutualisées / mois",
+      "Volume adapté aux campagnes publicitaires actives",
+      "A/B testing landing pages",
+    ],
+    essaiJours: 0,
+    cta: "Me prévenir",
   },
 };
 

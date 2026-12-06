@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { souscrirePlanAction, type EtatSouscription } from "./actions";
+import type { SlugPlan } from "@/lib/stripe/formules";
 
 const ETAT_INITIAL: EtatSouscription = { erreur: null };
 
@@ -11,13 +12,7 @@ export function BoutonSouscrire({
   cta,
   variant = "primaire",
 }: {
-  plan:
-    | "text-s"
-    | "text-l"
-    | "premium-s"
-    | "premium-l"
-    | "pack-web-s"
-    | "pack-web-l";
+  plan: SlugPlan;
   cta: string;
   variant?: "primaire" | "secondaire";
 }) {
