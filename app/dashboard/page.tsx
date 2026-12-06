@@ -4,7 +4,6 @@ import Link from "next/link";
 import { and, eq, sql } from "drizzle-orm";
 import { Plus, Sparkles } from "lucide-react";
 
-import { HeaderSites } from "@/components/dashboard/header-sites";
 import { ModuleCommunicationDashboard } from "@/components/dashboard/module-communication-dashboard";
 import {
   PanneauAccueil,
@@ -76,13 +75,6 @@ export default async function PageDashboard() {
     // Table pas encore créée en prod, on affichera 0 partout.
   }
 
-  const sitesHeader = mesSites.map((s) => ({
-    slug: s.slug,
-    nomEntreprise: s.nomSite ?? s.nomEntreprise,
-    couleur: s.branding?.couleurPrincipale ?? "#4f46e5",
-    picto: s.branding?.picto ?? "globe",
-  }));
-
   const sitesRecap: RecapSite[] = mesSites.map((s) => ({
     slug: s.slug,
     nomEntreprise: s.nomSite ?? s.nomEntreprise,
@@ -102,8 +94,6 @@ export default async function PageDashboard() {
 
   return (
     <div className="flex flex-col">
-      <HeaderSites nomBienvenue={nomBienvenue} sites={sitesHeader} />
-
       <div className="flex-1 bg-slate-50 pb-10 pt-5 md:pt-7">
         {/* Doctrine 6 déc 2026, François : sur grand écran, on
             rapproche le module du menu de gauche (pas mx-auto) pour

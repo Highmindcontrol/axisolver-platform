@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { CreditCard, Check, AlertCircle, Clock, Eye } from "lucide-react";
+import { BanniereSimulationSuperAdmin } from "@/components/dashboard/banniere-simulation-super-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { FORMULES } from "@/lib/stripe/formules";
 import { consommationMois } from "@/lib/stripe/verifier-quotas";
@@ -53,15 +54,21 @@ export default async function PageAbonnement() {
       : 0;
 
   return (
-    <div className="px-6 py-10 md:px-14 lg:px-16">
-      <header className="mb-10">
-        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-indigo-700">
-          Facturation & abonnement
-        </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-          Mon abonnement AxiSolver
-        </h1>
-      </header>
+    <>
+      {/* Bannière simulation super-admin — affichée uniquement sur
+          cette page (doctrine 6 déc 2026, François : pas de bandeau
+          sur toutes les pages, le user super-admin vient ici pour
+          changer de simulation). */}
+      <BanniereSimulationSuperAdmin />
+      <div className="px-6 py-10 md:px-14 lg:px-16">
+        <header className="mb-10">
+          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-indigo-700">
+            Facturation & abonnement
+          </p>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
+            Mon abonnement AxiSolver
+          </h1>
+        </header>
 
       {abonnement.actif && formule && !simule ? (
         <section className="mb-8 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-50 p-8">
@@ -231,12 +238,13 @@ export default async function PageAbonnement() {
         </section>
       )}
 
-      <SectionPacksSupplementaires planActuel={planActif} />
+        <SectionPacksSupplementaires planActuel={planActif} />
 
-      <GrilleFormules
-        planActuel={planActif}
-        utilisateurConnecte={true}
-      />
-    </div>
+        <GrilleFormules
+          planActuel={planActif}
+          utilisateurConnecte={true}
+        />
+      </div>
+    </>
   );
 }

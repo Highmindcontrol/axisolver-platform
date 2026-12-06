@@ -2,7 +2,6 @@ import { filtreSitesAccessibles } from "@/lib/services/acces-site";
 import { redirect } from "next/navigation";
 import { eq, desc } from "drizzle-orm";
 
-import { BanniereSimulationSuperAdmin } from "@/components/dashboard/banniere-simulation-super-admin";
 import { SidebarDashboard } from "@/components/dashboard/sidebar-dashboard";
 import { db } from "@/lib/db";
 import { siteConfigs, sites, stripeSubscriptions } from "@/lib/db/schema";
@@ -89,7 +88,6 @@ export default async function LayoutDashboard({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <BanniereSimulationSuperAdmin />
         <main className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-slate-50">
           <div className="relative z-10 flex flex-1 flex-col">{children}</div>
         </main>
