@@ -196,12 +196,13 @@ export function ModuleCommunicationDashboard({
         />
       </div>
 
-      {/* BARRE AXI — sticky. */}
+      {/* BARRE AXI — sticky. Pas de max-width interne : le wrapper
+          parent (page.tsx) impose déjà la largeur centrale. */}
       <div
         data-axi-bandeau="sticky"
         className="sticky top-0 z-30 overflow-hidden rounded-b-3xl bg-[#070b1e]"
       >
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-center gap-2 px-6 py-5 md:gap-3 md:px-10 md:py-6">
+        <div className="flex flex-wrap items-center justify-center gap-2 px-4 py-5 md:gap-3 md:px-8 md:py-6">
           {BOUTONS.map((b) => (
             <BoutonBarreUI
               key={b.cle}
@@ -216,8 +217,9 @@ export function ModuleCommunicationDashboard({
         </div>
       </div>
 
-      {/* PANNEAU hashtag page actif, en dessous de la barre. */}
-      <div className="px-6 py-10 md:px-14 lg:px-16">{contenu[panneauActif]}</div>
+      {/* PANNEAU hashtag page actif, en dessous de la barre. Pas de
+          padding horizontal : le wrapper parent le porte déjà. */}
+      <div className="py-10">{contenu[panneauActif]}</div>
     </div>
   );
 }

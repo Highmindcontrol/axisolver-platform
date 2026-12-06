@@ -104,20 +104,23 @@ export default async function PageDashboard() {
     <div className="flex flex-col">
       <HeaderSites nomBienvenue={nomBienvenue} sites={sitesHeader} />
 
-      <div className="flex-1 bg-slate-50 pb-10">
-        <ModuleCommunicationDashboard
-          nomBienvenue={nomBienvenue}
-          panneauAccueil={<PanneauAccueil sites={sitesRecap} />}
-          panneauPresentation={<PanneauPresentation />}
-          panneauAxiMaide={<PanneauAxiMaide />}
-          panneauTestezAxi={<PanneauTestezAxi sites={sitesRecap} />}
-          panneauRapportAxi={<PanneauRapportAxi />}
-          /* Contenu de l'overlay plein hero quand on clique Testez AXI.
-             V1 : placeholder expliquant que le chat bancher d'essai
-             s'ouvre depuis le site sélectionné (on branchera l'iframe
-             native /embed/[slug]?transparent=1 dans un 2ᵉ pass). */
-          overlayTestezAxi={<OverlayTestezAxiPlaceholder />}
-        />
+      <div className="flex-1 bg-slate-50 pb-10 pt-8 md:pt-12">
+        <div className="mx-auto max-w-[1180px] px-6 md:px-10">
+          <ModuleCommunicationDashboard
+            nomBienvenue={nomBienvenue}
+            panneauAccueil={<PanneauAccueil sites={sitesRecap} />}
+            panneauPresentation={<PanneauPresentation />}
+            panneauAxiMaide={<PanneauAxiMaide />}
+            panneauTestezAxi={<PanneauTestezAxi sites={sitesRecap} />}
+            panneauRapportAxi={<PanneauRapportAxi />}
+            /* Contenu de l'overlay plein hero quand on clique Testez
+               AXI. V1 : placeholder expliquant que le chat banc
+               d'essai s'ouvre depuis le site sélectionné (on branchera
+               l'iframe native /embed/[slug]?transparent=1 dans un 2ᵉ
+               pass). */
+            overlayTestezAxi={<OverlayTestezAxiPlaceholder />}
+          />
+        </div>
       </div>
     </div>
   );
