@@ -265,8 +265,11 @@ function BoutonBarreUI({
 }
 
 function HeroDashboard({ nomBienvenue }: { nomBienvenue: string | null }) {
+  /* Taille strictement identique au HeroSlider ataraxis.group :
+     h-[560px] md:h-[640px]. Référence :
+     ataraxis-platform/app/[locale]/(public)/_components/hero-slider.tsx. */
   return (
-    <div className="relative flex min-h-[320px] w-full flex-col items-center justify-center overflow-hidden px-6 py-12 text-center md:min-h-[420px] md:px-14">
+    <div className="relative flex h-[560px] w-full flex-col items-center justify-center overflow-hidden px-6 text-center md:h-[640px] md:px-14">
       {/* Fond gris-blanc dégradé + halos — pattern Coryphea /
           placeholder en attendant l'image hero que François fournira. */}
       <div
