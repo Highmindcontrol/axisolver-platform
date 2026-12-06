@@ -212,6 +212,18 @@ export type BrandingConfig = {
    *  bouton. Utile pour les intégrations avancées (ex: ataraxis.group
    *  qui a sa barre AXI maison). */
   masquerDeclencheurDefaut?: boolean;
+  /** Raccourcis affichés dans l'ailette droite du triptyque natif
+   *  (pattern universel 6 déc 2026, François). Chaque raccourci est
+   *  un bouton qui redirige le visiteur vers une destination utile
+   *  du site hôte. Max ~5-6 pour la lisibilité. */
+  raccourcisAilette?: Array<{ libelle: string; href: string }>;
+  /** Phrase d'accroche de l'ailette gauche (au-dessus des suggestions
+   *  d'accueil). Donne le ton. Ex: « Je connais tout sur notre
+   *  catalogue. » ou « Posez-moi n'importe quelle question. » */
+  accrocheAileletteGauche?: string;
+  /** Phrase d'accroche de l'ailette droite (au-dessus des raccourcis).
+   *  Ex: « Pour aller plus loin, voici nos destinations utiles. » */
+  accrocheAileletteDroite?: string;
 };
 
 /* ─── Options d'accueil ─────────────────────────────────────────── */

@@ -92,7 +92,7 @@
   var EMBED_URL = baseUrl + "/embed/" + encodeURIComponent(siteId);
   var CONFIG_URL =
     baseUrl + "/api/sites/" + encodeURIComponent(siteId) + "/widget-config";
-  var VERSION = "1.4.1";
+  var VERSION = "1.5.0";
 
   // Config par défaut tant que le fetch n'a pas répondu. Sans fetch
   // (réseau coupé, endpoint HS), le widget reste fonctionnel dans
@@ -152,7 +152,12 @@
     "@keyframes axi-pulse{0%{transform:scale(.75);opacity:.65}100%{transform:scale(1.6);opacity:0}}" +
     ".axi-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:2147483646;opacity:0;transition:opacity .25s ease;pointer-events:none}" +
     ".axi-overlay.on{opacity:1;pointer-events:auto}" +
-    ".axi-panneau{position:fixed;bottom:92px;right:24px;width:380px;height:620px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.3);z-index:2147483647;overflow:hidden;transform:translateY(20px) scale(.96);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .25s ease;pointer-events:none}" +
+    /* Panneau pastille élargi à 960×680 (doctrine 6 déc 2026,
+       François : le widget rend un triptyque natif 3 ailettes,
+       il faut de la place). Sur petit viewport (<1040px de large
+       ou <720px de haut) on bascule en fullscreen via la media
+       query plus bas. */
+    ".axi-panneau{position:fixed;bottom:92px;right:24px;width:960px;height:680px;max-width:calc(100vw - 48px);max-height:calc(100vh - 120px);background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(15,23,42,.3);z-index:2147483647;overflow:hidden;transform:translateY(20px) scale(.96);opacity:0;transition:transform .3s cubic-bezier(.2,.8,.3,1),opacity .25s ease;pointer-events:none}" +
     ".axi-panneau.on{transform:translateY(0) scale(1);opacity:1;pointer-events:auto}" +
     ".axi-panneau iframe{width:100%;height:100%;border:0;display:block;background:transparent}" +
     "@media (max-width:640px){.axi-panneau{bottom:0;right:0;left:0;top:0;width:100%;height:100%;max-height:100%;border-radius:0}.axi-root{bottom:16px;right:16px}}" +

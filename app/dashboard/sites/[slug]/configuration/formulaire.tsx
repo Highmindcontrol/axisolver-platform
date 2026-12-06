@@ -61,6 +61,9 @@ export function FormulaireConfiguration({
   positionOffsetX,
   positionOffsetY,
   masquerDeclencheurDefaut,
+  accrocheAileletteGauche,
+  accrocheAileletteDroite,
+  raccourcisAilette,
   domainesAutorises,
 }: {
   slug: string;
@@ -82,6 +85,9 @@ export function FormulaireConfiguration({
   positionOffsetX: number;
   positionOffsetY: number;
   masquerDeclencheurDefaut: boolean;
+  accrocheAileletteGauche: string;
+  accrocheAileletteDroite: string;
+  raccourcisAilette: Array<{ libelle: string; href: string }>;
   domainesAutorises: string[];
 }) {
   const [etat, action, pending] = useActionState(
@@ -379,6 +385,85 @@ export function FormulaireConfiguration({
             </p>
           </div>
         </label>
+      </section>
+
+      {/* Ailettes du widget — doctrine triptyque natif
+          (6 déc 2026, François) : tout widget AxiSolver rend 3
+          ailettes. Ce bloc configure le contenu des 2 ailettes
+          latérales (gauche=suggestions + accroche, droite=raccourcis
+          + accroche). Les suggestions elles-mêmes se configurent
+          dans la page « Options d'accueil ». */}
+      <section>
+        <h2 className="mb-1.5 text-sm font-semibold text-slate-900">
+          Ailettes du widget
+        </h2>
+        <p className="mb-5 text-xs leading-relaxed text-slate-600">
+          Votre widget AXI affiche toujours 3 colonnes : à gauche les
+          suggestions d&apos;accueil (éditables dans la page{" "}
+          <strong>Options d&apos;accueil</strong>), au centre le chat,
+          à droite les raccourcis utiles ci-dessous.
+        </p>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-900">
+              Accroche ailette gauche
+            </label>
+            <input
+              name="accrocheAileletteGauche"
+              type="text"
+              defaultValue={accrocheAileletteGauche}
+              maxLength={160}
+              placeholder="Je connais tout sur notre catalogue."
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            />
+            <p className="mt-1.5 text-xs text-slate-600">
+              Phrase affichée au-dessus des suggestions. Laisser vide
+              pour un défaut auto basé sur le nom de l&apos;entreprise.
+            </p>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-slate-900">
+              Accroche ailette droite
+            </label>
+            <input
+              name="accrocheAileletteDroite"
+              type="text"
+              defaultValue={accrocheAileletteDroite}
+              maxLength={160}
+              placeholder="Les destinations utiles."
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            />
+            <p className="mt-1.5 text-xs text-slate-600">
+              Phrase affichée au-dessus des raccourcis.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-5">
+          <label className="mb-1.5 block text-sm font-medium text-slate-900">
+            Raccourcis de l&apos;ailette droite
+          </label>
+          <textarea
+            name="raccourcisAilette"
+            rows={5}
+            defaultValue={raccourcisAilette
+              .map((r) => `${r.libelle} | ${r.href}`)
+              .join("\n")}
+            placeholder={
+              "Nos tarifs | /tarifs\nPrendre rendez-vous | /contact\nTélécharger la brochure | https://cdn.monsite.com/brochure.pdf"
+            }
+            className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-xs text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          />
+          <p className="mt-1.5 text-xs text-slate-600">
+            Un raccourci par ligne au format{" "}
+            <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-[11px]">
+              Libellé | URL
+            </code>
+            . URL relative (<code>/tarifs</code>) ou absolue (
+            <code>https://…</code>). Max 12 entrées.
+          </p>
+        </div>
       </section>
 
       {/* Domaines autorisés */}

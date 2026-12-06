@@ -41,6 +41,34 @@ function nettoyerDomaines(brut: string): string[] {
     .filter((s) => s.length > 0 && /^[a-z0-9.-]+$/i.test(s));
 }
 
+/**
+ * Parse le textarea des raccourcis (format une ligne par raccourci :
+ * `Libellé | /url-relative-ou-absolue`). Les lignes mal formées sont
+ * ignorées silencieusement. Max 12 raccourcis pour la lisibilité de
+ * l'ailette droite.
+ */
+function parserRaccourcis(
+  brut: string,
+): Array<{ libelle: string; href: string }> {
+  return brut
+    .split(/\r?\n/g)
+    .map((ligne) => {
+      const sep = ligne.indexOf("|");
+      if (sep < 0) return null;
+      const libelle = ligne.slice(0, sep).trim();
+      const href = ligne.slice(sep + 1).trim();
+      if (!libelle || !href || libelle.length > 60 || href.length > 300) {
+        return null;
+      }
+      /* href accepté : chemin relatif (/truc) ou absolu (https://...).
+         On refuse les javascript: / data: / anchor only pour éviter XSS. */
+      if (!/^(https?:\/\/|\/)/i.test(href)) return null;
+      return { libelle, href };
+    })
+    .filter((x): x is { libelle: string; href: string } => x !== null)
+    .slice(0, 12);
+}
+
 export async function sauverConfigurationAction(
   _prev: EtatConfiguration,
   formData: FormData,
@@ -114,6 +142,20 @@ export async function sauverConfigurationAction(
   );
   const domainesAutorises = nettoyerDomaines(domainesAutorisesBrut);
 
+  const accrocheAileletteGauche = String(
+    formData.get("accrocheAileletteGauche") ?? "",
+  )
+    .trim()
+    .slice(0, 160);
+  const accrocheAileletteDroite = String(
+    formData.get("accrocheAileletteDroite") ?? "",
+  )
+    .trim()
+    .slice(0, 160);
+  const raccourcisAilette = parserRaccourcis(
+    String(formData.get("raccourcisAilette") ?? ""),
+  );
+
   if (!nomAssistant || nomAssistant.length < 1 || nomAssistant.length > 40) {
     return { erreur: "Nom de l'assistant invalide (1-40 caractères)." };
   }
@@ -173,6 +215,9 @@ export async function sauverConfigurationAction(
     positionOffsetX: offsetX,
     positionOffsetY: offsetY,
     masquerDeclencheurDefaut,
+    accrocheAileletteGauche: accrocheAileletteGauche || undefined,
+    accrocheAileletteDroite: accrocheAileletteDroite || undefined,
+    raccourcisAilette,
   };
 
   const maintenant = new Date();

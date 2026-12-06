@@ -73,6 +73,13 @@ export async function GET(
     couleurPrincipale: b?.couleurPrincipale ?? "#6366f1",
     couleurSecondaire: b?.couleurSecondaire ?? "#8b5cf6",
     afficherPropulsePar: b?.afficherPropulsePar ?? true,
+    /* Contenu des ailettes du triptyque natif — lu par l'iframe
+       /embed/[slug] (pas par v1.js), mais exposé ici pour permettre
+       à des intégrations avancées (sites hôtes avec triptyque maison)
+       de lire ces valeurs si besoin. */
+    accrocheAileletteGauche: b?.accrocheAileletteGauche ?? null,
+    accrocheAileletteDroite: b?.accrocheAileletteDroite ?? null,
+    raccourcisAilette: b?.raccourcisAilette ?? [],
   };
 
   return NextResponse.json(payload, {

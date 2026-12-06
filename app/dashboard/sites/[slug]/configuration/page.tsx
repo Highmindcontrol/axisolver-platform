@@ -79,6 +79,13 @@ export default async function PageConfigurationSite({
         masquerDeclencheurDefaut={
           config.branding.masquerDeclencheurDefaut === true
         }
+        accrocheAileletteGauche={
+          config.branding.accrocheAileletteGauche ?? ""
+        }
+        accrocheAileletteDroite={
+          config.branding.accrocheAileletteDroite ?? ""
+        }
+        raccourcisAilette={config.branding.raccourcisAilette ?? []}
         domainesAutorises={site.domainesAutorises}
       />
 
