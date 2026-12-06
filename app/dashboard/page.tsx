@@ -2,17 +2,19 @@ import { filtreSitesAccessibles } from "@/lib/services/acces-site";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { and, eq, sql } from "drizzle-orm";
-import { ArrowRight, Compass, Plus, Shield, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 
-import { BlocAxiTroisModes } from "@/components/dashboard/bloc-axi-trois-modes";
-import { BlocVideoBienvenue } from "@/components/dashboard/bloc-video-bienvenue";
 import { HeaderSites } from "@/components/dashboard/header-sites";
-import { ToggleConversation } from "@/components/dashboard/toggle-conversation";
+import { ModuleCommunicationDashboard } from "@/components/dashboard/module-communication-dashboard";
 import {
-  afficherNomBienvenue,
-  afficherPrenom,
-} from "@/lib/auth/afficher-prenom";
-import { IconeSite } from "@/lib/ui/sites-apparence";
+  PanneauAccueil,
+  PanneauAxiMaide,
+  PanneauPresentation,
+  PanneauRapportAxi,
+  PanneauTestezAxi,
+  type RecapSite,
+} from "@/components/dashboard/panneaux-dashboard";
+import { afficherNomBienvenue } from "@/lib/auth/afficher-prenom";
 import { db } from "@/lib/db";
 import { siteConfigs, sites, usageConversations } from "@/lib/db/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -20,16 +22,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 /**
- * /dashboard — vraie page d'accueil, aucun site sélectionné.
+ * /dashboard — page d'accueil, aucun site sélectionné.
  *
- * Affiche :
- *   · HeaderSites (switcher, aucun actif) + ToggleConversation.
- *   · Bloc Bienvenue + Guide AXI (5 bonnes pratiques).
- *   · Récapitulatif par site : statut + activité du mois en cours.
- *
- * Pas de bandeau d'actions (base de connaissances, SEO…) — ces
- * capacités sont contextuelles à un site. L'utilisateur choisit le
- * site qu'il veut piloter via le switcher ou les cartes récap.
+ * Doctrine 6 déc 2026, François : reproduction du module de communication
+ * Ataraxis (hero + barre AXI sticky + panneaux hashtag). 5 boutons :
+ * Accueil, Présentation détaillée, AXI m'aide, Testez AXI, Rapport AXI.
+ * Les 3 modes AXI ouvrent un overlay plein hero qui se déplie depuis
+ * la barre, comme le bouton AXI Solver sur ataraxis.group.
  */
 export default async function PageDashboard() {
   const supabase = await createSupabaseServerClient();
@@ -84,166 +83,61 @@ export default async function PageDashboard() {
     picto: s.branding?.picto ?? "globe",
   }));
 
-  const sitesChantier = mesSites.map((s) => ({
+  const sitesRecap: RecapSite[] = mesSites.map((s) => ({
     slug: s.slug,
     nomEntreprise: s.nomSite ?? s.nomEntreprise,
     domainePrincipal: s.domainePrincipal,
     verifie: s.proprieteVerifieeLe !== null,
+    couleur: s.branding?.couleurPrincipale ?? "#4f46e5",
+    picto: s.branding?.picto ?? "globe",
     conversationsMois: conversationsParSite.get(s.id) ?? 0,
   }));
 
-  const prenomCap = afficherPrenom(user);
   const nomBienvenue = afficherNomBienvenue(user);
 
-  // Cas « 0 site » → hero d'onboarding, pas de switcher.
+  // Cas « 0 site » → hero d'onboarding, pas de module complet.
   if (mesSites.length === 0) {
-    return <HeroZeroSite prenomCap={nomBienvenue ?? prenomCap} />;
+    return <HeroZeroSite prenomCap={nomBienvenue} />;
   }
 
   return (
     <div className="flex flex-col">
       <HeaderSites nomBienvenue={nomBienvenue} sites={sitesHeader} />
-      <ToggleConversation prenom={prenomCap} sites={sitesChantier} />
 
-      <div className="flex-1 bg-slate-50 px-6 py-10 md:px-14 lg:px-16">
-        <div className="space-y-10">
-          <BlocVideoBienvenue />
-          <BlocAxiTroisModes />
-          <SectionGuide />
-          <SectionRecap
-            sites={mesSites.map((s) => ({
-              slug: s.slug,
-              nomEntreprise: s.nomSite ?? s.nomEntreprise,
-              domainePrincipal: s.domainePrincipal,
-              verifie: s.proprieteVerifieeLe !== null,
-              couleur: s.branding?.couleurPrincipale ?? "#4f46e5",
-              picto: s.branding?.picto ?? "globe",
-              conversationsMois: conversationsParSite.get(s.id) ?? 0,
-            }))}
-          />
-        </div>
+      <div className="flex-1 bg-slate-50 pb-10">
+        <ModuleCommunicationDashboard
+          nomBienvenue={nomBienvenue}
+          panneauAccueil={<PanneauAccueil sites={sitesRecap} />}
+          panneauPresentation={<PanneauPresentation />}
+          panneauAxiMaide={<PanneauAxiMaide />}
+          panneauTestezAxi={<PanneauTestezAxi sites={sitesRecap} />}
+          panneauRapportAxi={<PanneauRapportAxi />}
+          /* Contenu de l'overlay plein hero quand on clique Testez AXI.
+             V1 : placeholder expliquant que le chat bancher d'essai
+             s'ouvre depuis le site sélectionné (on branchera l'iframe
+             native /embed/[slug]?transparent=1 dans un 2ᵉ pass). */
+          overlayTestezAxi={<OverlayTestezAxiPlaceholder />}
+        />
       </div>
     </div>
   );
 }
 
-function SectionGuide() {
+function OverlayTestezAxiPlaceholder() {
   return (
-    <section>
-      <Link
-        href="/dashboard/guide"
-        className="group flex items-center justify-between gap-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-5 shadow-sm transition-colors hover:border-indigo-400 hover:bg-indigo-50"
-      >
-        <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow"
-            aria-hidden
-          >
-            <Compass className="h-5 w-5" strokeWidth={2.2} />
-          </span>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">
-              Guide d&apos;AXI
-            </h2>
-            <p className="text-xs text-slate-600">
-              Les fondamentaux, le workflow type, les 5 capacités d&apos;AXI
-              par site et les bonnes pratiques issues du terrain.
-            </p>
-          </div>
-        </div>
-        <ArrowRight
-          className="h-5 w-5 flex-shrink-0 text-indigo-600 transition-transform group-hover:translate-x-0.5"
-          strokeWidth={2.2}
-          aria-hidden
-        />
-      </Link>
-    </section>
-  );
-}
-
-type RecapSite = {
-  slug: string;
-  nomEntreprise: string;
-  domainePrincipal: string;
-  verifie: boolean;
-  couleur: string;
-  picto: string;
-  conversationsMois: number;
-};
-
-function SectionRecap({ sites }: { sites: RecapSite[] }) {
-  return (
-    <section>
-      <header className="mb-5">
-        <h2 className="text-lg font-semibold tracking-tight text-slate-900">
-          Vos sites
-        </h2>
-        <p className="text-xs text-slate-500">
-          Cliquez sur un site pour en prendre le pilotage. AXI
-          consignera ici au fil des jours ce qui s&apos;est passé sur
-          chacun (conversations visiteurs, audits, incidents, actions
-          AXI).
-        </p>
-      </header>
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {sites.map((s) => (
-          <li key={s.slug}>
-            <Link
-              href={`/dashboard/sites/${s.slug}`}
-              className="group flex h-full flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-white shadow"
-                  style={{ backgroundColor: s.couleur }}
-                  aria-hidden
-                >
-                  <IconeSite valeur={s.picto} tailleClass="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900">
-                    {s.nomEntreprise}
-                  </p>
-                  <p className="truncate text-[11px] text-slate-500">
-                    {s.domainePrincipal}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 text-[11px]">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium ${
-                    s.verifie
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-amber-50 text-amber-800"
-                  }`}
-                >
-                  <Shield className="h-3 w-3" strokeWidth={2.2} aria-hidden />
-                  {s.verifie ? "Propriété vérifiée" : "À vérifier"}
-                </span>
-                <span className="text-slate-500">
-                  {s.conversationsMois} conv. ce mois
-                </span>
-              </div>
-
-              <p className="mt-auto text-xs italic text-slate-500">
-                Journal d&apos;activité du site à venir.
-              </p>
-            </Link>
-          </li>
-        ))}
-
-        <li>
-          <Link
-            href="/dashboard/sites/nouveau"
-            className="flex h-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 p-5 text-sm font-medium text-slate-500 transition-colors hover:border-indigo-400 hover:bg-white hover:text-indigo-700"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden />
-            Ajouter un site
-          </Link>
-        </li>
-      </ul>
-    </section>
+    <div className="max-w-md text-center">
+      <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-md">
+        <Sparkles className="h-7 w-7 text-indigo-600" strokeWidth={2.2} />
+      </div>
+      <h2 className="text-lg font-semibold text-slate-900">
+        Choisissez un site à tester
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-slate-700">
+        Le banc d&apos;essai conversationnel s&apos;ouvre directement
+        depuis chaque site. Fermez cet overlay, puis cliquez sur le
+        site que vous voulez tester dans la liste ci-dessous.
+      </p>
+    </div>
   );
 }
 
@@ -264,7 +158,7 @@ function HeroZeroSite({ prenomCap }: { prenomCap: string | null }) {
           <Sparkles className="h-5 w-5" strokeWidth={2.2} />
         </span>
         <h1 className="mt-6 text-3xl font-semibold tracking-tight text-slate-900">
-          Bienvenue{prenomCap ? ` ${prenomCap}` : ""}.
+          Bonjour{prenomCap ? ` ${prenomCap}` : ""}.
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600">
           Pour démarrer, enregistrez votre premier site. Vous pourrez
