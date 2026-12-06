@@ -151,52 +151,82 @@ export default async function PageAbonnement() {
             </div>
           </header>
 
-          <div className="space-y-4">
-            <div>
-              <div className="mb-1.5 flex items-baseline justify-between">
-                <p className="text-sm font-medium text-slate-700">
-                  Conversations
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Colonne gauche : compteur */}
+            <div className="space-y-4">
+              <div>
+                <div className="mb-1.5 flex items-baseline justify-between">
+                  <p className="text-sm font-medium text-slate-700">
+                    Conversations
+                  </p>
+                  <p className="text-sm text-slate-900">
+                    <strong>{consommation.nbConversations}</strong> /{" "}
+                    {limiteConv.toLocaleString("fr-FR")}
+                  </p>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className={`h-full rounded-full transition-all ${
+                      tauxConv >= 90
+                        ? "bg-rose-500"
+                        : tauxConv >= 70
+                          ? "bg-amber-500"
+                          : "bg-indigo-500"
+                    }`}
+                    style={{ width: `${tauxConv}%` }}
+                  />
+                </div>
+                {tauxConv >= 80 && (
+                  <p className="mt-2 inline-flex items-start gap-1.5 text-xs text-rose-700">
+                    <AlertCircle
+                      className="mt-0.5 h-3.5 w-3.5 flex-shrink-0"
+                      strokeWidth={2.2}
+                    />
+                    Vous approchez du quota mensuel. Passez à un plan
+                    supérieur pour éviter la coupure du widget.
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <p className="mb-1 text-sm font-medium text-slate-700">
+                  Messages échangés
                 </p>
                 <p className="text-sm text-slate-900">
-                  <strong>{consommation.nbConversations}</strong> /{" "}
-                  {limiteConv.toLocaleString("fr-FR")}
+                  <strong>
+                    {consommation.nbMessages.toLocaleString("fr-FR")}
+                  </strong>{" "}
+                  messages visiteur traités ce mois-ci
                 </p>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    tauxConv >= 90
-                      ? "bg-rose-500"
-                      : tauxConv >= 70
-                        ? "bg-amber-500"
-                        : "bg-indigo-500"
-                  }`}
-                  style={{ width: `${tauxConv}%` }}
-                />
-              </div>
-              {tauxConv >= 80 && (
-                <p className="mt-2 inline-flex items-start gap-1.5 text-xs text-rose-700">
-                  <AlertCircle
-                    className="mt-0.5 h-3.5 w-3.5 flex-shrink-0"
-                    strokeWidth={2.2}
-                  />
-                  Vous approchez du quota mensuel. Passez à un plan
-                  supérieur pour éviter la coupure du widget.
-                </p>
-              )}
             </div>
 
-            <div>
-              <p className="mb-1 text-sm font-medium text-slate-700">
-                Messages échangés
+            {/* Colonne droite : rappel du fonctionnement du quota */}
+            <aside className="rounded-xl border border-slate-200 bg-slate-50/60 p-5 text-xs leading-relaxed text-slate-700">
+              <p className="font-semibold text-slate-900">
+                Comment fonctionne votre compteur
               </p>
-              <p className="text-sm text-slate-900">
+              <p className="mt-2">
+                Vous pouvez gérer jusqu&apos;à{" "}
+                <strong>3 sites inclus</strong> avec votre forfait actuel.
+                Tous vos sites piochent dans le{" "}
                 <strong>
-                  {consommation.nbMessages.toLocaleString("fr-FR")}
+                  même quota de {formule.nbConversationsMoisMax.toLocaleString(
+                    "fr-FR",
+                  )}{" "}
+                  conversations mensuelles
                 </strong>{" "}
-                messages visiteur traités ce mois-ci
+                — pas de limite par site, c&apos;est le volume global qui
+                compte.
               </p>
-            </div>
+              <p className="mt-2">
+                Si nécessaire, vous pouvez compléter en cours de mois avec
+                des <strong>packs de 100 conversations</strong> à{" "}
+                {formule.prixPackSuppHt} € HT (reportables sur 3 mois),
+                ou ajouter des sites supplémentaires au-delà des 3 inclus
+                (+100 conversations / site / mois).
+              </p>
+            </aside>
           </div>
         </section>
       )}
