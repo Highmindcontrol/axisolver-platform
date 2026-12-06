@@ -86,6 +86,24 @@ export function SidebarDashboard({
         </Link>
       </div>
 
+      {/* Bloc utilisateur remonté en tête de sidebar (doctrine 6 déc
+          2026, François : identité + déconnexion mieux visibles en
+          haut qu'en pied). */}
+      <div className="border-b border-slate-300/60 bg-white/60 px-3 py-3">
+        <div className="mb-1 truncate px-3 text-xs text-slate-600">
+          Connecté comme{" "}
+          <span className="font-medium text-slate-900">{userEmail}</span>
+        </div>
+        <form action="/api/auth/deconnexion" method="post">
+          <button
+            type="submit"
+            className="w-full rounded-md px-3 py-1.5 text-left text-xs font-medium text-slate-500 transition-colors hover:bg-white hover:text-slate-900"
+          >
+            Se déconnecter
+          </button>
+        </form>
+      </div>
+
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         <ul className="space-y-0.5">
           <SidebarItem
@@ -162,20 +180,6 @@ export function SidebarDashboard({
         )}
       </nav>
 
-      <div className="border-t border-slate-300/60 p-3">
-        <div className="mb-2 truncate px-3 py-2 text-xs text-slate-600">
-          Connecté comme{" "}
-          <span className="font-medium text-slate-900">{userEmail}</span>
-        </div>
-        <form action="/api/auth/deconnexion" method="post">
-          <button
-            type="submit"
-            className="w-full rounded-md px-3 py-2 text-left text-xs font-medium text-slate-500 transition-colors hover:bg-white/70 hover:text-slate-900"
-          >
-            Se déconnecter
-          </button>
-        </form>
-      </div>
     </aside>
   );
 }

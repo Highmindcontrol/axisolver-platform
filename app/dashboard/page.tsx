@@ -105,7 +105,11 @@ export default async function PageDashboard() {
       <HeaderSites nomBienvenue={nomBienvenue} sites={sitesHeader} />
 
       <div className="flex-1 bg-slate-50 pb-10 pt-5 md:pt-7">
-        <div className="mx-auto max-w-[1600px] px-3 md:px-6">
+        {/* Doctrine 6 déc 2026, François : sur grand écran, on
+            rapproche le module du menu de gauche (pas mx-auto) pour
+            éviter la sensation de flottement sur un 27-32 pouces.
+            Petit padding droit pour aérer la bordure droite. */}
+        <div className="max-w-[1600px] px-3 pr-6 md:px-6 md:pr-10">
           <ModuleCommunicationDashboard
             nomBienvenue={nomBienvenue}
             panneauAccueil={<PanneauAccueil sites={sitesRecap} />}
