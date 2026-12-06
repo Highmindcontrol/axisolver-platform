@@ -78,6 +78,24 @@ export function WidgetChat({
   const { variablesCss } = useTheme(themeGaugista);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  /* Mode transparent : app/globals.css pose un `--background: #09090b`
+     sur html/body (fond sombre du dashboard). Dans un embed triptyque
+     Coryphea, ce noir perce derrière le chat. On force html+body sur
+     transparent tant que ce WidgetChat est monté avec `transparent`. */
+  useEffect(() => {
+    if (!transparent || typeof document === "undefined") return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtml = html.style.background;
+    const prevBody = body.style.background;
+    html.style.background = "transparent";
+    body.style.background = "transparent";
+    return () => {
+      html.style.background = prevHtml;
+      body.style.background = prevBody;
+    };
+  }, [transparent]);
   const abortRef = useRef<AbortController | null>(null);
 
   // Signale au loader qu'on est prêt
@@ -217,7 +235,9 @@ export function WidgetChat({
         ["--axi-couleur-secondaire" as string]: couleurSecondaire,
       }}
     >
-      {/* Header */}
+      {/* Header — masqué en mode transparent (le site hôte porte
+          déjà son propre entête + bouton fermeture dans l'overlay). */}
+      {!transparent && (
       <header
         className="flex flex-shrink-0 items-center justify-between px-4 py-3 text-white shadow-sm"
         style={{
@@ -260,6 +280,7 @@ export function WidgetChat({
           </button>
         </div>
       </header>
+      )}
 
       {notationOuverte && (
         <div
@@ -347,7 +368,11 @@ export function WidgetChat({
           e.preventDefault();
           envoyer(input);
         }}
-        className="flex flex-shrink-0 items-center gap-2 border-t border-slate-200 bg-white px-3 py-3"
+        className={`flex flex-shrink-0 items-center gap-2 px-3 py-3 ${
+          transparent
+            ? "border-t border-slate-300/40 bg-transparent"
+            : "border-t border-slate-200 bg-white"
+        }`}
       >
         <input
           type="text"
@@ -355,7 +380,11 @@ export function WidgetChat({
           onChange={(e) => setInput(e.target.value)}
           placeholder="Écrivez votre message…"
           disabled={enCours}
-          className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-100 disabled:opacity-60"
+          className={`min-w-0 flex-1 rounded-full border px-4 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-100 disabled:opacity-60 ${
+            transparent
+              ? "border-slate-300/60 bg-white/70 backdrop-blur focus:border-slate-400"
+              : "border-slate-300 bg-white focus:border-slate-500"
+          }`}
         />
         <button
           type="submit"
@@ -372,8 +401,9 @@ export function WidgetChat({
         </button>
       </form>
 
-      {/* Mention « Propulsé par » */}
-      {afficherPropulsePar && (
+      {/* Mention « Propulsé par » — masquée en mode transparent pour
+          ne pas rajouter un ruban blanc qui casse le triptyque. */}
+      {afficherPropulsePar && !transparent && (
         <div className="flex flex-shrink-0 items-center justify-center border-t border-slate-100 bg-white px-4 py-2">
           <a
             href="https://axisolver.app"
