@@ -9,6 +9,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 
 /**
@@ -266,33 +267,38 @@ function BoutonBarreUI({
 
 function HeroDashboard({ nomBienvenue }: { nomBienvenue: string | null }) {
   /* Taille strictement identique au HeroSlider ataraxis.group :
-     h-[560px] md:h-[640px]. Référence :
-     ataraxis-platform/app/[locale]/(public)/_components/hero-slider.tsx. */
+     h-[560px] md:h-[640px]. Image AXI qui tient un vieux chatbot
+     déchiré — fournie par François, posée dans /public/dashboard/. */
   return (
-    <div className="relative flex h-[560px] w-full flex-col items-center justify-center overflow-hidden px-6 text-center md:h-[640px] md:px-14">
-      {/* Fond gris-blanc dégradé + halos — pattern Coryphea /
-          placeholder en attendant l'image hero que François fournira. */}
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-gradient-to-br from-slate-100 via-white to-indigo-50"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse 80% 70% at 50% 40%, rgba(255,255,255,1) 0%, rgba(255,255,255,0.7) 25%, transparent 70%), radial-gradient(ellipse 60% 50% at 85% 85%, rgba(129,140,248,0.2) 0%, transparent 60%), radial-gradient(ellipse 40% 30% at 10% 90%, rgba(167,139,250,0.2) 0%, transparent 60%)",
-        }}
+    <div className="relative h-[560px] w-full overflow-hidden md:h-[640px]">
+      <Image
+        src="/dashboard/hero-axi-triomphe.png"
+        alt="AXI, votre assistant AxiSolver, face au vieux chatbot qu'il remplace"
+        fill
+        priority
+        sizes="(max-width: 1600px) 100vw, 1600px"
+        className="object-cover object-center"
       />
 
-      <div className="relative z-10 max-w-2xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-indigo-700">
+      {/* Overlay sombre bas → milieu pour contraster le texte sur
+          l'image (zone sombre à gauche où se tient AXI). */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-transparent"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
+      />
+
+      <div className="relative z-10 flex h-full max-w-2xl flex-col justify-end px-6 pb-12 text-left md:px-14 md:pb-16">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/80">
           AxiSolver · Votre espace
         </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-white drop-shadow md:text-4xl lg:text-5xl">
           Bonjour {nomBienvenue ?? "à vous"}.
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-slate-600 md:text-base">
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/90 md:text-base">
           Votre copilote IA pour conversations, surveillance de site,
           SEO, sécurité et campagnes publicitaires — tout piloté depuis
           un seul endroit.
