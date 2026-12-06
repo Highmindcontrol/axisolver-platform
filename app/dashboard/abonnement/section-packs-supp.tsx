@@ -36,9 +36,9 @@ export function SectionPacksSupplementaires({
             Packs supplémentaires de conversations
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Besoin de plus de conversations avant la fin du mois ? Achète un
-            pack de {formule.volumeConvPackSupp} conversations à{" "}
-            {formule.prixPackSuppHt} € HT, utilisable immédiatement.
+            Besoin de plus de conversations avant la fin du mois ?
+            Achetez un pack de {formule.volumeConvPackSupp} conversations
+            à {formule.prixPackSuppHt} € HT, utilisable immédiatement.
           </p>
         </div>
       </header>
