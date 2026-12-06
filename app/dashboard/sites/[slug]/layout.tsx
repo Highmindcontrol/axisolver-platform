@@ -5,7 +5,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { BandeauActions } from "@/components/dashboard/bandeau-actions";
 import { HeaderSites } from "@/components/dashboard/header-sites";
 import { ToggleConversation } from "@/components/dashboard/toggle-conversation";
-import { afficherPrenom } from "@/lib/auth/afficher-prenom";
+import {
+  afficherNomBienvenue,
+  afficherPrenom,
+} from "@/lib/auth/afficher-prenom";
 import { db } from "@/lib/db";
 import { siteConfigs, sites, usageConversations } from "@/lib/db/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -102,10 +105,11 @@ export default async function LayoutSite({
   }));
 
   const prenomCap = afficherPrenom(user);
+  const nomBienvenue = afficherNomBienvenue(user);
 
   return (
     <div className="flex flex-col">
-      <HeaderSites prenom={prenomCap} sites={sitesHeader} />
+      <HeaderSites nomBienvenue={nomBienvenue} sites={sitesHeader} />
       <ToggleConversation prenom={prenomCap} sites={sitesChantier} />
       <BandeauActions siteSlug={slug} couleurSite={couleurSiteActif} />
       <div className="flex-1">{children}</div>

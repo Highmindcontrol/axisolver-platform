@@ -53,3 +53,51 @@ function capitaliser(s: string): string {
   if (!propre) return "";
   return propre.charAt(0).toUpperCase() + propre.slice(1);
 }
+
+/**
+ * Nom à afficher dans le salut d'accueil du dashboard.
+ *
+ * Priorité :
+ *   1. Prénom saisi (user_metadata.prenom ou full_name OAuth)
+ *   2. Raison sociale saisie (user_metadata.societe.raisonSociale)
+ *   3. Partie locale de l'email, capitalisée
+ *   4. `null` si aucun fallback
+ *
+ * Doctrine 6 déc 2026, François : jamais de « Bienvenue à vous »
+ * générique. On tombe sur la raison sociale si pas de prénom, car
+ * un client AxiSolver ouvre un compte au nom de son entreprise.
+ */
+export function afficherNomBienvenue(
+  user: User | null | undefined,
+): string | null {
+  if (!user) return null;
+
+  const meta = user.user_metadata as Record<string, unknown> | undefined;
+
+  // 1. Prénom direct
+  const prenomMeta = typeof meta?.prenom === "string" ? meta.prenom.trim() : "";
+  if (prenomMeta) return capitaliser(prenomMeta);
+
+  // 2. Full name OAuth → premier mot
+  const fullName =
+    typeof meta?.full_name === "string" ? meta.full_name.trim() : "";
+  if (fullName) {
+    const premier = fullName.split(/\s+/)[0] ?? "";
+    if (premier) return capitaliser(premier);
+  }
+
+  // 3. Raison sociale saisie dans Votre compte → Société
+  const societe = meta?.societe as Record<string, unknown> | undefined;
+  const raisonSociale =
+    typeof societe?.raisonSociale === "string"
+      ? societe.raisonSociale.trim()
+      : "";
+  if (raisonSociale) return raisonSociale;
+
+  // 4. Local part email
+  const email = user.email ?? "";
+  const local = email.split("@")[0] ?? "";
+  if (local) return capitaliser(local);
+
+  return null;
+}

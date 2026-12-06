@@ -4,9 +4,14 @@ import Link from "next/link";
 import { and, eq, sql } from "drizzle-orm";
 import { ArrowRight, Compass, Plus, Shield, Sparkles } from "lucide-react";
 
+import { BlocAxiTroisModes } from "@/components/dashboard/bloc-axi-trois-modes";
+import { BlocVideoBienvenue } from "@/components/dashboard/bloc-video-bienvenue";
 import { HeaderSites } from "@/components/dashboard/header-sites";
 import { ToggleConversation } from "@/components/dashboard/toggle-conversation";
-import { afficherPrenom } from "@/lib/auth/afficher-prenom";
+import {
+  afficherNomBienvenue,
+  afficherPrenom,
+} from "@/lib/auth/afficher-prenom";
 import { IconeSite } from "@/lib/ui/sites-apparence";
 import { db } from "@/lib/db";
 import { siteConfigs, sites, usageConversations } from "@/lib/db/schema";
@@ -88,19 +93,22 @@ export default async function PageDashboard() {
   }));
 
   const prenomCap = afficherPrenom(user);
+  const nomBienvenue = afficherNomBienvenue(user);
 
   // Cas « 0 site » → hero d'onboarding, pas de switcher.
   if (mesSites.length === 0) {
-    return <HeroZeroSite prenomCap={prenomCap} />;
+    return <HeroZeroSite prenomCap={nomBienvenue ?? prenomCap} />;
   }
 
   return (
     <div className="flex flex-col">
-      <HeaderSites prenom={prenomCap} sites={sitesHeader} />
+      <HeaderSites nomBienvenue={nomBienvenue} sites={sitesHeader} />
       <ToggleConversation prenom={prenomCap} sites={sitesChantier} />
 
       <div className="flex-1 bg-slate-50 px-6 py-10 md:px-14 lg:px-16">
         <div className="space-y-10">
+          <BlocVideoBienvenue />
+          <BlocAxiTroisModes />
           <SectionGuide />
           <SectionRecap
             sites={mesSites.map((s) => ({
