@@ -104,8 +104,8 @@ export default async function PageDashboard() {
     <div className="flex flex-col">
       <HeaderSites nomBienvenue={nomBienvenue} sites={sitesHeader} />
 
-      <div className="flex-1 bg-slate-50 pb-10 pt-8 md:pt-12">
-        <div className="mx-auto max-w-[1180px] px-6 md:px-10">
+      <div className="flex-1 bg-slate-50 pb-10 pt-5 md:pt-7">
+        <div className="mx-auto max-w-[1600px] px-3 md:px-6">
           <ModuleCommunicationDashboard
             nomBienvenue={nomBienvenue}
             panneauAccueil={<PanneauAccueil sites={sitesRecap} />}
