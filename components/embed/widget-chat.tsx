@@ -38,6 +38,7 @@ export function WidgetChat({
   langueDefaut,
   afficherPropulsePar,
   gaugistaActif = false,
+  transparent = false,
 }: {
   slug: string;
   nomAssistant: string;
@@ -47,6 +48,12 @@ export function WidgetChat({
   langueDefaut: string;
   afficherPropulsePar: boolean;
   gaugistaActif?: boolean;
+  /** Si true, le chat vit directement sur le fond parent (overlay
+   *  gris-blanc, triptyque Coryphea…) sans cadre blanc. Les bulles
+   *  et la zone de messages passent en transparent. Le header
+   *  gradient et la barre de saisie restent colorés pour la
+   *  lisibilité. */
+  transparent?: boolean;
 }) {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -202,7 +209,9 @@ export function WidgetChat({
 
   return (
     <div
-      className="relative flex h-screen w-full flex-col overflow-hidden bg-white font-sans"
+      className={`relative flex h-screen w-full flex-col overflow-hidden font-sans ${
+        transparent ? "bg-transparent" : "bg-white"
+      }`}
       style={{
         ["--axi-couleur-principale" as string]: couleurPrincipale,
         ["--axi-couleur-secondaire" as string]: couleurSecondaire,
@@ -284,7 +293,9 @@ export function WidgetChat({
       {/* Messages */}
       <div
         ref={scrollRef}
-        className="flex-1 space-y-3 overflow-y-auto bg-slate-50/50 px-4 py-5"
+        className={`flex-1 space-y-3 overflow-y-auto px-4 py-5 ${
+          transparent ? "bg-transparent" : "bg-slate-50/50"
+        }`}
       >
         {messages.map((m) => (
           <div

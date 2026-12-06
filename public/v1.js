@@ -92,7 +92,7 @@
   var EMBED_URL = baseUrl + "/embed/" + encodeURIComponent(siteId);
   var CONFIG_URL =
     baseUrl + "/api/sites/" + encodeURIComponent(siteId) + "/widget-config";
-  var VERSION = "1.4.0";
+  var VERSION = "1.4.1";
 
   // Config par défaut tant que le fetch n'a pas répondu. Sans fetch
   // (réseau coupé, endpoint HS), le widget reste fonctionnel dans
@@ -536,6 +536,14 @@
             config[k] = data[k];
           }
         }
+        /* Log concis pour diagnostiquer rapidement côté site hôte
+           si « masquer déclencheur » fonctionne ou si un cache
+           garde une ancienne config. */
+        console.info(
+          "[AxiSolver] config chargée (v" + VERSION + ") :",
+          "mode=" + config.modeOuverture,
+          "masquerDeclencheur=" + config.masquerDeclencheurDefaut,
+        );
         appliquerConfig();
       })
       .catch(function (e) {
